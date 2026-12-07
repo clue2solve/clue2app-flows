@@ -1,0 +1,193 @@
+# Flow 01: sign in and deploy your first app.
+#
+#   watch:     showrun play flow.yaml --offline        (recorded run, nothing executed)
+#   do it:     showrun play flow.yaml -v project=<your project> -v app=<app name> -v repo=<your repo URL> -v keep=yes
+#   test:      showrun check flow.yaml -v project=<sandbox project> -v app=<unique name>
+#
+# With keep=no (the default) the app is deleted when the flow ends, so `check` leaves nothing behind.
+# Pass keep=yes when you use the flow to deploy your own app.
+
+title: Sign in and deploy your first app
+settings:
+  prompt: '[bold green]you@laptop[/] [bold blue]~/my-app[/] [bold]$[/] '
+  typing_speed: 0.03
+  jitter: 0.4
+  timeout: 180
+vars:
+  project: showrun-demo
+  app: hello-showrun
+  repo: https://github.com/clue2solve/c2a-test-app
+  branch: main
+  health_path: /health
+  health_expect: '"status":"ok"'
+  python: python3.12
+  keep: 'no'
+setup:
+- 'c2a_guard() { c2a status 2>/dev/null | grep -qF "Active Project: {{project}} ("; }'
+cleanup:
+- c2a_guard && [ "{{keep}}" != yes ] && c2a app delete {{app}} -p {{project}} --yes >/dev/null 2>&1; true
+steps:
+- run: cd "$(mktemp -d /tmp/c2a-flow01-XXXXXX)" && {{python}} -m venv .venv && . .venv/bin/activate && PS1=''
+  hidden: true
+- title: Install the CLI
+  say: The Clue2App CLI is on PyPI. Here it goes into a fresh virtualenv; pipx install clue2app-cli works too.
+  run: pip install --quiet --upgrade clue2app-cli && c2a --version
+  expect_output: Clue2App CLI version \d+\.\d+\.\d+
+  timeout: 300
+  recorded_output: |
+    ((.venv) ) Clue2App CLI version 0.4.2
+    ((.venv) ) printf '\n__SR_8fc84fb449ab_4_%d__\n' "$?"
+- title: Sign in
+  say: c2a login opens your browser. Sign in there and the CLI picks up the session.
+  run: c2a login
+  execute: false
+  output: |
+    🔐 Clue2App Login
+
+    Opening your browser for authentication...
+
+    If the browser didn't open to the sign-in page, click:
+    <your one-time sign-in link>
+
+    Waiting for authentication...
+    Please complete the authentication in your browser.
+
+    ✅ Login successful!
+       Logged in as: <you>
+       Credentials saved for future use
+- run: c2a status
+  expect_output: Authenticated as
+  recorded_output: |
+    ((.venv) ) c2a status
+    printf '\n__SR_8fc84fb449ab_5_%d__\n' "$?"
+    Clue2App CLI Status
+
+    Authenticated as <email>
+    API Connection: OK
+    Active Project: {{project}} ({{project}})
+
+    Config directory: ~/.c2a
+    ((.venv) ) printf '\n__SR_8fc84fb449ab_5_%d__\n' "$?"
+- title: Pick a project
+  say: Apps live in projects. Select the one to deploy into.
+  run: c2a project use {{project}}
+  expect_output: 'Active project set to: {{project}} '
+  recorded_output: |
+    ((.venv) ) c2a project use {{project}}
+    printf '\n__SR_8fc84fb449ab_6_%d__\n' "$?"
+    Active project set to: {{project}} ({{project}})
+    ((.venv) ) printf '\n__SR_8fc84fb449ab_6_%d__\n' "$?"
+- run: c2a_guard || exit 97
+  hidden: true
+- title: Check the code before you deploy
+  say: c2a analyze looks for a start command and a web entry point, the usual reasons a first deploy fails.
+  run: git clone --quiet --depth 1 {{repo}} my-app && cd my-app && ls
+  recorded_output: "((.venv) ) git clone --quiet --depth 1 {{repo}} my-app && cd my-ap p && ls\nprintf '\\n__SR_8fc84fb449ab_8_%d__\\n' \"$?\"\nProcfile\t\tREADME.md\t\tapp.py\t\t\trequirements.txt\n((.venv) ) printf '\\n__SR_8fc84fb449ab_8_%d__\\n' \"$?\"\n"
+- run: c2a analyze .
+  expect_output: Ready to deploy
+  highlight:
+  - Detected:.*
+  - Ready to deploy
+  recorded_output: |
+    ((.venv) ) c2a analyze .
+    printf '\n__SR_8fc84fb449ab_9_%d__\n' "$?"
+    Analyzing: /private~/my-app
+
+    Detected: PYTHON (fastapi)
+    Procfile: ✓ web: uvicorn app:app --host 0.0.0.0 --port $PORT
+    Server:   ✓ app.py
+
+    ✓ Ready to deploy
+    ((.venv) ) printf '\n__SR_8fc84fb449ab_9_%d__\n' "$?"
+- title: Deploy it
+  say: No Dockerfile needed. The platform detects the language, builds an image and runs it.
+  run: c2a app create {{app}} -g {{repo}} -b {{branch}}
+  expect_output: Deployment initiated
+  highlight:
+  - Deployment initiated!
+  recorded_output: |
+    ((.venv) ) c2a app create {{app}} -g {{repo}} -b main
+    printf '\n__SR_8fc84fb449ab_10_%d__\n' "$?"
+
+    Application Deployment
+    ========================================
+      Project:     {{project}} ({{project}})
+      App Name:    {{app}}
+      Git URL:     {{repo}}
+      Branch:      main
+      Port:        8080
+      Size:        SMALL
+    ========================================
+
+    Deploying via wizard-v3...
+
+    Deployment initiated!
+
+    Next steps:
+      c2a build logs {{app}}    # Monitor build progress
+      c2a app list                 # See all apps
+    ((.venv) ) printf '\n__SR_8fc84fb449ab_10_%d__\n' "$?"
+- say: The first build takes two or three minutes.
+  wait_for: c2a build list {{app}} 2>/dev/null | grep -q Success || { sleep 5; false; }
+  wait_timeout: 900
+- run: c2a build list {{app}}
+  expect_output: Success
+  highlight:
+  - Success
+  recorded_output: |
+    ((.venv) ) c2a build list {{app}}
+    printf '\n__SR_8fc84fb449ab_23_%d__\n' "$?"
+    Project: {{project}}
+                                           Builds
+    ┏━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━┓
+    ┃ Image      ┃ Latest Build                           ┃ Status  ┃ Reason ┃ Build # ┃
+    ┡━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━┩
+    │ {{app}} │ <account-id>-{{app}}-image-build-1 │ Success │ CONFIG │ 1       │
+    └────────────┴────────────────────────────────────────┴─────────┴────────┴─────────┘
+    ((.venv) ) printf '\n__SR_8fc84fb449ab_23_%d__\n' "$?"
+- title: Open it
+  wait_for: curl -sf "$(c2a app show {{app}} -f url){{health_path}}" >/dev/null || { sleep 5; false; }
+  wait_timeout: 600
+- run: APP_URL=$(c2a app show {{app}} -f url) && echo "$APP_URL"
+  expect_output: ^https://
+  recorded_output: |
+    APP_URL=$(c2a app show {{app}} -f url) && echo "$APP_URL"
+    printf '\n__SR_8fc84fb449ab_26_%d__\n' "$?"
+    https://{{app}}.{{project}}.apps.clue2.app
+    ((.venv) ) printf '\n__SR_8fc84fb449ab_26_%d__\n' "$?"
+- run: curl -s "$APP_URL{{health_path}}"; echo
+  expect_output: '{{health_expect}}'
+  recorded_output: |
+    ((.venv) ) curl -s "$APP_URL{{health_path}}"; echo
+    printf '\n__SR_8fc84fb449ab_27_%d__\n' "$?"
+    {{{health_expect}},"app":"c2a-test-app"}
+    ((.venv) ) printf '\n__SR_8fc84fb449ab_27_%d__\n' "$?"
+- title: Read the logs
+  run: c2a app logs {{app}} -n 20
+  expect_output: Fetching logs for
+  recorded_output: |
+    ((.venv) ) c2a app logs {{app}} -n 20
+    printf '\n__SR_8fc84fb449ab_28_%d__\n' "$?"
+    Fetching logs for: {{app}}
+    INFO:     Started server process [1]
+    INFO:     Waiting for application startup.
+    INFO:     Application startup complete.
+    INFO:     Uvicorn running on http://0.0.0.0:8080 (Press CTRL+C to quit)
+
+    ((.venv) ) printf '\n__SR_8fc84fb449ab_28_%d__\n' "$?"
+- run: c2a app list
+  expect_output: '{{app}}'
+  highlight:
+  - Ready
+  recorded_output: |
+    ((.venv) ) c2a app list
+    printf '\n__SR_8fc84fb449ab_29_%d__\n' "$?"
+    Project: {{project}}
+                                     Applications
+    ┏━━━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━┓
+    ┃ App        ┃ Namespace    ┃ Git Source              ┃ Build Status ┃ Builds ┃
+    ┡━━━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━┩
+    │ {{app}} │ {{project}} │ clue2solve/c2a-test-app │ Ready        │ 1      │
+    │ sr-probe   │ {{project}} │ clue2solve/c2a-test-app │ Ready        │ 1      │
+    └────────────┴──────────────┴─────────────────────────┴──────────────┴────────┘
+    ((.venv) ) printf '\n__SR_8fc84fb449ab_29_%d__\n' "$?"

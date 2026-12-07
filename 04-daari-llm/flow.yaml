@@ -1,0 +1,74 @@
+# Flow 04: give an app an LLM with Daari LLM Gateway (platform-managed credentials).
+#
+#   watch:     showrun play flow.yaml --offline
+#   do it:     showrun play flow.yaml -v project=<your project> -v app=<app name> -v instance=<llm name> -v keep=yes
+#   test:      showrun check flow.yaml -v project=<sandbox project> -v app=<unique name>
+#
+# The sample app (app/ in this folder, published as clue2solve/c2a-llm-sample-app) refuses to start until
+# OPENAI_API_KEY and OPENAI_BASE_URL are in its environment. `c2a llm create` mints them for the project,
+# `c2a llm bind` puts them in the app. No provider key of your own is needed.
+#
+# Re-running: an LLM instance name can be created once per project. On later runs the create step reports
+# "already exists" and the flow reuses it. CLI 0.4.2 has no `c2a llm delete`, so the instance stays after
+# the flow (delete it from the console's Daari page). The app itself is deleted at the end unless keep=yes.
+
+title: Give an app an LLM with Daari
+settings:
+  prompt: '[bold green]you@laptop[/] [bold blue]~/my-app[/] [bold]$[/] '
+  typing_speed: 0.03
+  jitter: 0.4
+  timeout: 180
+vars:
+  project: showrun-demo
+  app: llm-chat
+  instance: showrun-llm
+  repo: https://github.com/clue2solve/c2a-llm-sample-app
+  branch: main
+  prompt_text: In one sentence, what is a platform-as-a-service?
+  max_tokens: '80'
+  keep: 'no'
+setup:
+- 'c2a_guard() { c2a status 2>/dev/null | grep -qF "Active Project: {{project}} ("; }'
+cleanup:
+- 'c2a_guard && [ "{{keep}}" != yes ] && c2a app delete {{app}} -p {{project}} --yes >/dev/null 2>&1; true'
+steps:
+- run: c2a project use {{project}} >/dev/null && c2a_guard && cd "$(mktemp -d /tmp/c2a-flow04-XXXXXX)" || exit 97
+  hidden: true
+- title: Mint an LLM instance for the project
+  say: One command. The platform creates an OpenAI-compatible key and endpoint for this project and stores them as a binding secret.
+  run: c2a llm create {{instance}} 2>&1 | tee llm.txt
+  expect_output: created LLM instance|already exists
+  highlight:
+  - binding secret:.*
+- run: BINDING=$(grep -o 'llm-[a-z0-9-]*-binding' llm.txt | head -1) && [ -n "$BINDING" ]
+  hidden: true
+- title: Deploy the app
+  say: The sample is a small chat app that reads OPENAI_API_KEY and OPENAI_BASE_URL. Without them it refuses to start.
+  run: c2a app create {{app}} -g {{repo}} -b {{branch}}
+  expect_output: Deployment initiated
+  highlight:
+  - Deployment initiated!
+- say: Wait for the build.
+  wait_for: c2a build list {{app}} 2>/dev/null | grep -q Success || { sleep 5; false; }
+  wait_timeout: 900
+- run: c2a build list {{app}}
+  expect_output: Success
+- title: Bind the LLM to the app
+  say: Binding puts the key and endpoint into the app's environment and restarts it. Nothing goes into your repo.
+  run: c2a llm bind {{app}} "$BINDING"
+  expect_output: bound .* to {{app}}
+  highlight:
+  - bound .*
+- run: c2a app bindings {{app}}
+  expect_output: '{{instance}}'
+- title: Talk to it
+  wait_for: curl -sf "$(c2a app show {{app}} -f url)/healthz" >/dev/null || { sleep 5; false; }
+  wait_timeout: 600
+- run: APP_URL=$(c2a app show {{app}} -f url) && curl -s "$APP_URL/meta" | jq '{model, binding_present}'
+  expect_output: '"binding_present": true'
+- run: |-
+    curl -s "$APP_URL/chat" -H 'content-type: application/json' \
+      -d '{"prompt": "{{prompt_text}}", "max_tokens": {{max_tokens}}}' | jq -r .reply
+  expect_output: '[A-Za-z]{3,}'
+  timeout: 60
+- say: The app has a chat page too. Open the app URL in a browser.

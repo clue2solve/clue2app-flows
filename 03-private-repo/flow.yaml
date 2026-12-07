@@ -1,0 +1,106 @@
+# Flow 03: deploy from a private GitHub repository.
+#
+#   watch:     showrun play flow.yaml --offline     (SCRIPTED PREVIEW, see below)
+#   do it:     export GITHUB_TOKEN=<fine-grained PAT, Contents: read-only on that repo>
+#              showrun play flow.yaml -v project=<your project> -v app=<app> -v private_repo=<https URL> -v git_user=<github user> -v keep=yes
+#   test:      same, with a sandbox project and unique names (run-sandbox-tests.sh skips this flow unless
+#              GITHUB_TOKEN and C2A_FLOW_PRIVATE_REPO are set)
+#
+# The token is read from the GITHUB_TOKEN environment variable, never from a showrun var, so it can't end up
+# in a recording or runbook.
+#
+# STATUS: the `recorded_output` blocks in this file are a scripted preview written from the CLI's real
+# output format, not a captured run: recording it needs a private repo and a read-only token, which the
+# sandbox doesn't have yet. flows.json marks it recorded_at: null.
+
+title: Deploy from a private GitHub repo
+settings:
+  prompt: '[bold green]you@laptop[/] [bold blue]~/my-app[/] [bold]$[/] '
+  typing_speed: 0.03
+  jitter: 0.4
+  timeout: 180
+vars:
+  project: showrun-demo
+  app: private-hello
+  private_repo: https://github.com/your-org/your-private-repo
+  branch: main
+  git_user: your-github-user
+  git_secret: github-readonly
+  health_path: /health
+  keep: 'no'
+setup:
+- 'c2a_guard() { c2a status 2>/dev/null | grep -qF "Active Project: {{project}} ("; }'
+cleanup:
+- 'c2a_guard && [ "{{keep}}" != yes ] && c2a app delete {{app}} -p {{project}} --yes >/dev/null 2>&1; true'
+- 'c2a_guard && [ "{{keep}}" != yes ] && c2a secrets delete {{git_secret}} --force >/dev/null 2>&1; true'
+steps:
+- run: c2a project use {{project}} >/dev/null && c2a_guard && [ -n "$GITHUB_TOKEN" ] || exit 97
+  hidden: true
+- title: Make a read-only token
+  say: 'In GitHub, create a fine-grained personal access token for just this repo with Contents: read-only, and export it as GITHUB_TOKEN. The platform only ever needs to clone.'
+- title: Store it in the project
+  say: The credential is stored as a project secret. Builds use it to clone; it never appears in the app.
+  run: c2a secrets create -n {{git_secret}} -u {{git_user}} -p "$GITHUB_TOKEN"
+  expect_output: Secret created successfully
+  recorded_output: |
+    Creating git secret '{{git_secret}}' in project '{{project}}'...
+    Secret created successfully!
+      Name:     {{git_secret}}
+      K8s Name: <secret-name>
+
+    Use this secret when deploying private repos:
+      c2a deploy app myapp -g <private-repo> --git-secret <secret-name>
+- run: c2a secrets list
+  expect_output: '{{git_secret}}'
+  recorded_output: |
+    Project: {{project}}
+                        Secrets
+    ┏━━━━━━━━━━━━━━━━━┳━━━━━━┳━━━━━━━━━━━━━━━━━━━━┓
+    ┃ Name            ┃ Type ┃ Username           ┃
+    ┡━━━━━━━━━━━━━━━━━╇━━━━━━╇━━━━━━━━━━━━━━━━━━━━┩
+    │ {{git_secret}} │ git  │ {{git_user}}  │
+    └─────────────────┴──────┴────────────────────┘
+- title: Deploy with the secret
+  run: c2a app create {{app}} -g {{private_repo}} -b {{branch}} --private-repo --git-secret {{git_secret}}
+  expect_output: Deployment initiated
+  recorded_output: |
+
+    Application Deployment
+    ========================================
+      Project:     {{project}} ({{project}})
+      App Name:    {{app}}
+      Git URL:     {{private_repo}}
+      Branch:      {{branch}}
+      Port:        8080
+      Size:        SMALL
+      Git Access:  Private
+    ========================================
+
+    Deploying via wizard-v3...
+
+    Deployment initiated!
+
+    Next steps:
+      c2a build logs {{app}}    # Monitor build progress
+      c2a app list                 # See all apps
+- say: The build clones with the stored token.
+  wait_for: c2a build list {{app}} 2>/dev/null | grep -q Success || { sleep 5; false; }
+  wait_timeout: 900
+- run: c2a build list {{app}}
+  expect_output: Success
+  recorded_output: |
+    Project: {{project}}
+                                           Builds
+    ┏━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━┓
+    ┃ Image         ┃ Latest Build                              ┃ Status  ┃ Reason ┃ Build # ┃
+    ┡━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━┩
+    │ {{app}} │ <account-id>-{{app}}-image-build-1 │ Success │ CONFIG │ 1       │
+    └───────────────┴───────────────────────────────────────────┴─────────┴────────┴─────────┘
+- wait_for: curl -sf "$(c2a app show {{app}} -f url){{health_path}}" >/dev/null || { sleep 5; false; }
+  wait_timeout: 600
+- run: c2a app show {{app}} -f url
+  expect_output: ^https://
+  recorded_output: |
+    https://{{app}}.{{project}}.apps.clue2.app
+- title: Rotating the token later
+  say: 'When the token expires, rotate it in place: c2a secrets update {{git_secret}} ... and rebuild.'

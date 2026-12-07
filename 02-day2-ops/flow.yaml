@@ -1,0 +1,120 @@
+# Flow 02: day-2 operations on a running app — logs, builds, env vars, rebuild, restart, delete.
+#
+#   watch:     showrun play flow.yaml --offline
+#   do it:     showrun play flow.yaml -v project=<your project> -v app=<your app> -v create_app=no -v keep=yes
+#   test:      showrun check flow.yaml -v project=<sandbox project> -v app=<unique name>
+#
+# With create_app=yes (the default) a starter app is deployed silently first, so the flow can run in an
+# empty project. Point it at an app you already have with create_app=no. The last step deletes the app:
+# press s to skip it, and pass keep=yes so cleanup leaves your app alone.
+#
+# Two steps are scripted previews (execute: false) until platform fixes land:
+#   - runtime env vars: `c2a env set/list/unset` call kubectl directly today, so they only work with a
+#     cluster kubeconfig. Shown with the CLI's real output format.
+#   - rebuild: `c2a rebuild` reports success but no new build is scheduled (reported to the platform team).
+
+title: Day-2 operations on a running app
+settings:
+  prompt: '[bold green]you@laptop[/] [bold blue]~/my-app[/] [bold]$[/] '
+  typing_speed: 0.03
+  jitter: 0.4
+  timeout: 180
+vars:
+  project: showrun-demo
+  app: hello-day2
+  repo: https://github.com/clue2solve/c2a-test-app
+  branch: main
+  health_path: /health
+  health_expect: '"status":"ok"'
+  env_key: GREETING
+  env_value: hello-from-day2
+  create_app: 'yes'
+  keep: 'no'
+setup:
+- 'c2a_guard() { c2a status 2>/dev/null | grep -qF "Active Project: {{project}} ("; }'
+cleanup:
+- 'c2a_guard && [ "{{keep}}" != yes ] && c2a app delete {{app}} -p {{project}} --yes >/dev/null 2>&1; true'
+steps:
+- run: c2a project use {{project}} >/dev/null && c2a_guard || exit 97
+  hidden: true
+- run: '[ "{{create_app}}" != yes ] || c2a app create {{app}} -g {{repo}} -b {{branch}} >/dev/null'
+  hidden: true
+- run: '[ "{{create_app}}" != yes ] || true'
+  hidden: true
+  wait_for: curl -sf "$(c2a app show {{app}} -f url){{health_path}}" >/dev/null || { sleep 5; false; }
+  wait_timeout: 900
+- title: Is it up?
+  say: Start with the app's URL and its health check.
+  run: APP_URL=$(c2a app show {{app}} -f url) && echo "$APP_URL" && curl -s "$APP_URL{{health_path}}"; echo
+  expect_output: '{{health_expect}}'
+- title: Runtime logs
+  run: c2a app logs {{app}} -n 20
+  expect_output: Fetching logs for
+  highlight:
+  - Application startup complete.*
+- title: Builds
+  say: Every deploy is a build. List them, then read the latest build's log.
+  run: c2a build list {{app}}
+  expect_output: Success
+  highlight:
+  - Success
+- run: c2a build logs {{app}} -n 12
+  expect_output: Build successful
+  highlight:
+  - Build successful
+- title: Environment variables
+  say: Set a runtime variable; the app rolls to a new revision that sees it. (Scripted preview — see notes.)
+  notes: c2a env set/list/unset shell out to kubectl in CLI 0.4.2, so they only work with a cluster kubeconfig. This output is the CLI's format, not a recorded run.
+  run: c2a env set {{app}} {{env_key}}={{env_value}}
+  execute: false
+  output: |
+
+    Setting environment variables on {{app}}
+      {{env_key}}={{env_value}}
+
+    ✓ Environment variables updated
+    New revision will be deployed automatically
+- run: c2a env list {{app}}
+  execute: false
+  output: |
+
+    Environment Variables: {{app}}
+    Project: {{project}} ({{project}})
+
+    ┏━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┓
+    ┃ Name             ┃ Value                  ┃
+    ┡━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━┩
+    │ {{env_key}}         │ {{env_value}}        │
+    └──────────────────┴────────────────────────┘
+- title: Rebuild without a code change
+  say: Rebuild picks up new base images and buildpacks. (Scripted preview — see notes.)
+  notes: In CLI 0.4.2 against the current platform the rebuild call returns success but no new build is scheduled. Flip this step back to a live run once that's fixed.
+  run: c2a rebuild {{app}} -p {{project}}
+  execute: false
+  output: |
+    Triggering rebuild for: {{app}}
+    Project: {{project}}
+    ============================================================
+       API reports build #: 2
+       API status: success
+
+    ✅ New build scheduled: <account-id>-{{app}}-image-build-2 (4.2s ago)
+- title: Restart
+  say: Restart rolls a new revision without rebuilding, useful after config changes or to wake a scaled-to-zero app.
+  run: c2a restart {{app}}
+  expect_output: Service restarted successfully
+  highlight:
+  - Service restarted successfully!
+- wait_for: curl -sf "$(c2a app show {{app}} -f url){{health_path}}" >/dev/null || { sleep 5; false; }
+  wait_timeout: 300
+- run: curl -s "$APP_URL{{health_path}}"; echo
+  expect_output: '{{health_expect}}'
+- title: Delete
+  say: Delete shows exactly which app it resolved before it removes anything.
+  notes: Press s to skip this if you are running the flow against an app you want to keep.
+  run: c2a app delete {{app}} -p {{project}} --yes
+  expect_output: Deleted {{app}}\.
+  highlight:
+  - Deleted .*
+- run: c2a app show {{app}} -f url
+  expect_output: Service not found
