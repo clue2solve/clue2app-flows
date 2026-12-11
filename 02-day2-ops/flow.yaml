@@ -99,7 +99,7 @@ steps:
     └────────────┴────────────────────────────────────────┴─────────┴────────┴─────────┘
 - run: c2a build logs {{app}} -n 3
   execute: false
-  notes: Preview. CLI 0.4.2 ignores -n for build logs and prints the whole build log (reported to the CLI team).
+  notes: Preview. CLI 0.4.2 ignores -n for build logs and prints the whole build log (SCK-842).
   output: |
     Fetching build logs for: {{app}}
     Namespace: {{project}}
