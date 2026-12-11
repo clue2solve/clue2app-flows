@@ -20,12 +20,12 @@ showrun play flow.yaml -v project=my-project -v app=hello-web -v keep=yes   # do
 | Flow | You get | Status |
 |---|---|---|
 | [01-first-deploy](01-first-deploy/) | Install the CLI, sign in, and get a public HTTPS URL for an app straight from a Git repo. | recorded |
-| [02-day2-ops](02-day2-ops/) | Read logs and builds, set config, restart and remove an app without leaving the terminal. | recorded (two preview steps) |
+| [02-day2-ops](02-day2-ops/) | Read logs and builds, set config, restart and remove an app without leaving the terminal. | recorded (two preview steps; the delete check fails until SCK-837) |
 | [03-private-repo](03-private-repo/) | Deploy code from a private repository using a read-only token stored in your project. | scripted preview |
-| [04-daari-llm](04-daari-llm/) | Give an app an OpenAI-compatible LLM endpoint and key without bringing a provider key of your own. | not yet recorded: binding the app to the LLM fails in the sandbox today |
+| [04-daari-llm](04-daari-llm/) | Give an app an OpenAI-compatible LLM endpoint and key without bringing a provider key of your own. | not yet recorded: binding the app to the LLM fails in the sandbox today (SCK-839) |
 | [05-daari-postgres](05-daari-postgres/) | Connect an app to your Postgres database without putting credentials in code or config files. | scripted preview |
 | [06-daari-llm-byo](06-daari-llm-byo/) | Planned: route an app's LLM calls through Daari with your own provider key. | planned |
-| [07-domains](07-domains/) | Give an app a memorable HTTPS address with a certificate, and see how to bring your own domain. | recorded |
+| [07-domains](07-domains/) | Give an app a memorable HTTPS address with a certificate, and see how to bring your own domain. | not yet recorded: the platform domain never becomes reachable today (SCK-841) |
 | [08-mcp](08-mcp/) | Let Claude Code look at your apps' builds and logs and help you fix a failed deploy. | recorded |
 
 `flows.json` lists the same flows with their variables, status and recording date; the docs site reads it.
