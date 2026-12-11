@@ -1,75 +1,63 @@
-# Flow 05: connect an app to a Postgres database with a Daari binding.
+# Connect an app to your Postgres database with a Daari binding.
 #
-#   watch:     showrun play flow.yaml --offline     (SCRIPTED PREVIEW, see below)
-#   do it:     export POSTGRES_HOST=... POSTGRES_PORT=5432 POSTGRES_DB=... POSTGRES_USER=... POSTGRES_PASSWORD=...
-#              showrun play flow.yaml -v project=<your project> -v app=<app> -v db_secret=<name> -v keep=yes
-#   test:      same against a sandbox project (run-sandbox-tests.sh skips this flow unless POSTGRES_HOST is set)
+#   watch:   showrun play flow.yaml --offline
+#   do it:   export POSTGRES_HOST=... POSTGRES_PORT=5432 POSTGRES_DB=... POSTGRES_USER=... POSTGRES_PASSWORD=...
+#            showrun play flow.yaml -v project=<your project> -v app=<app name> --keep
 #
-# This is the bring-your-own-database variant: you already have a Postgres database, and Daari stores its
-# connection details as a project secret and binds them to the app. Connection values are read from
-# POSTGRES_* environment variables, never from showrun vars, so they can't end up in a recording.
-#
-# A platform-hosted database (the platform creates the database and login for you) exists in the console's
-# Add App wizard, but CLI 0.4.2 has no command for it yet, so it isn't in this flow.
-#
-# STATUS: the `recorded_output` blocks are a scripted preview in the CLI's real output format, not a captured
-# run: recording needs database credentials the sandbox doesn't have yet. flows.json marks recorded_at: null.
+# Daari stores the connection details as a project secret and binds them to the app. The values come
+# from your shell's POSTGRES_* variables, so they never appear on screen or in a recording.
+# The recorded output here is a scripted preview in the CLI's real format, not a captured run:
+# the sandbox has no database credentials yet.
 
 title: Connect an app to Postgres with Daari
 settings:
   prompt: '[bold green]you@laptop[/] [bold blue]~/my-app[/] [bold]$[/] '
   typing_speed: 0.03
-  jitter: 0.4
   timeout: 180
+  stop_on_failure: true
+  redact:
+    '"host":"[^"]*"': '"host":"<db-host>"'
 vars:
   project: showrun-demo
   app: pg-hello
   db_secret: app-db
   repo: https://github.com/clue2solve/pg-hello-py
-  branch: main
-  keep: 'no'
-setup:
-- 'c2a_guard() { c2a status 2>/dev/null | grep -qF "Active Project: {{project}} ("; }'
+requires:
+- env: [POSTGRES_HOST, POSTGRES_PORT, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD]
+  message: export the POSTGRES_* connection variables first
+- run: c2a project use {{project}}
+  message: can't select project {{project}}
 cleanup:
-- 'c2a_guard && [ "{{keep}}" != yes ] && c2a app delete {{app}} -p {{project}} --yes >/dev/null 2>&1; true'
-- 'c2a_guard && [ "{{keep}}" != yes ] && [ -n "$DB_SECRET" ] && c2a daari secrets delete "$DB_SECRET" --force --yes >/dev/null 2>&1; true'
+- c2a app delete {{app}} -p {{project}} --yes
+- c2a daari secrets delete "$DB_SECRET" --force --yes
 steps:
-- run: c2a project use {{project}} >/dev/null && c2a_guard && [ -n "$POSTGRES_HOST" ] && [ -n "$POSTGRES_PASSWORD" ] || exit 97
-  hidden: true
 - title: Store the connection details
-  say: Daari keeps the database's connection details as a project secret. The values come from your shell's POSTGRES_* variables, so they never appear on screen.
+  say: Daari keeps your database's connection details as a project secret.
   run: |-
     c2a daari secrets create {{db_secret}} \
-      --from-literal POSTGRES_HOST="$POSTGRES_HOST" --from-literal POSTGRES_PORT="${POSTGRES_PORT:-5432}" \
-      --from-literal POSTGRES_DB="$POSTGRES_DB" --from-literal POSTGRES_USER="$POSTGRES_USER" \
-      --from-literal POSTGRES_PASSWORD="$POSTGRES_PASSWORD" | tee secret.txt
+      --from-literal POSTGRES_HOST="$POSTGRES_HOST" \
+      --from-literal POSTGRES_PORT="$POSTGRES_PORT" \
+      --from-literal POSTGRES_DB="$POSTGRES_DB" \
+      --from-literal POSTGRES_USER="$POSTGRES_USER" \
+      --from-literal POSTGRES_PASSWORD="$POSTGRES_PASSWORD"
   expect_output: created Daari Secret
+  capture: {DB_SECRET: '\((\S+)\)'}
   recorded_output: |
     ✓ created Daari Secret {{db_secret}} (<secret-name>)
       keys: POSTGRES_DB, POSTGRES_HOST, POSTGRES_PASSWORD, POSTGRES_PORT, POSTGRES_USER
-- run: DB_SECRET=$(sed -n 's/.*(\(.*\)).*/\1/p' secret.txt | head -1) && [ -n "$DB_SECRET" ]
-  hidden: true
-- run: c2a daari secrets list
-  expect_output: '{{db_secret}}'
-  recorded_output: |2
-                                        Daari Secrets
-    ┏━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━┓
-    ┃ name          ┃ k8sName       ┃ keys                                      ┃ source ┃ cert-mgr ┃
-    ┡━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━━┩
-    │ {{db_secret}}        │ <secret-name> │ POSTGRES_DB, POSTGRES_HOST, POSTGRES_PASS…│ manual │          │
-    └───────────────┴───────────────┴───────────────────────────────────────────┴────────┴──────────┘
-- title: Deploy the app
-  say: The sample opens a connection and runs SELECT 1. It refuses to start until the POSTGRES_* variables are bound.
-  run: c2a app create {{app}} -g {{repo}} -b {{branch}}
-  expect_output: Deployment initiated
-  recorded_output: |
 
+- title: Deploy the app
+  say: The sample app connects and runs SELECT 1. It won't start until the database is bound.
+  run: c2a app create {{app}} -g {{repo}}
+  expect_output: Deployment initiated
+  highlight: Deployment initiated!
+  recorded_output: |
     Application Deployment
     ========================================
       Project:     {{project}} ({{project}})
       App Name:    {{app}}
       Git URL:     {{repo}}
-      Branch:      {{branch}}
+      Branch:      main
       Port:        8080
       Size:        SMALL
     ========================================
@@ -81,25 +69,39 @@ steps:
     Next steps:
       c2a build logs {{app}}    # Monitor build progress
       c2a app list                 # See all apps
-- wait_for: c2a build list {{app}} 2>/dev/null | grep -q Success || { sleep 5; false; }
-  wait_timeout: 900
+- run: c2a build list {{app}}
+  expect_output: Success
+  highlight: Success
+  retry: 900
+  recorded_output: |
+    Project: showrun-demo
+                                         Builds
+    ┏━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━┓
+    ┃ Image    ┃ Latest Build                         ┃ Status  ┃ Reason ┃ Build # ┃
+    ┡━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━┩
+    │ pg-hello │ <account-id>-pg-hello-image-build-1  │ Success │ CONFIG │ 1       │
+    └──────────┴──────────────────────────────────────┴─────────┴────────┴─────────┘
+
 - title: Bind the database
-  run: c2a daari secrets bind {{app}} "$DB_SECRET"
+  run: c2a daari secrets bind {{app}} $DB_SECRET
   expect_output: bound .* to {{app}}
   recorded_output: |
     ✓ bound <secret-name> to {{app}}
 - run: c2a app bindings {{app}}
   expect_output: '{{db_secret}}'
   recorded_output: |
-
     {{app}} — bound Daari services (1)
       secret             {{db_secret}}  <secret-name>
+
 - title: Check the connection
-  wait_for: curl -sf "$(c2a app show {{app}} -f url)/db-check" >/dev/null || { sleep 5; false; }
-  wait_timeout: 600
-- run: curl -s "$(c2a app show {{app}} -f url)/db-check" | jq '{ok}'
-  expect_output: '"ok": true'
+  run: c2a app show {{app}} -f url
+  expect_output: ^https://
+  capture: APP_URL
+  retry: 300
   recorded_output: |
-    {
-      "ok": true
-    }
+    https://{{app}}.{{project}}.apps.clue2.app
+- run: curl $APP_URL/db-check
+  expect_output: '"ok":true'
+  retry: 600
+  recorded_output: |
+    {"ok":true,"dbTimestamp":"<timestamp>","host":"<db-host>","db":"<db-name>"}

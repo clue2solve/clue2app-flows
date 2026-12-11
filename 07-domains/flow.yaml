@@ -1,99 +1,85 @@
-# Flow 07: give an app a friendly address (<label>.apps.clue2.app), and a look at custom domains.
+# Give an app a friendly address (<label>.apps.clue2.app), and a look at custom domains.
 #
-#   watch:     showrun play flow.yaml --offline
-#   do it:     showrun play flow.yaml -v project=<your project> -v app=<your app> -v label=<name> -v create_app=no -v keep=yes
-#   test:      showrun check flow.yaml -v project=<sandbox project> -v app=<unique name> -v label=<unique label>
+#   watch:   showrun play flow.yaml --offline      (not recorded yet: blocked by SCK-841)
+#   do it:   showrun play flow.yaml -v project=<your project> -v app=<your app> -v label=<name> --keep
 #
-# Labels are global under the platform domain, so pick one nobody else has.
-# The custom-domain part (register your own domain, add DNS records) is a scripted preview
-# (execute: false): it needs a domain you own and DNS changes at your provider.
-# Note: in CLI 0.4.2 `c2a domain ...` commands exit 0 even when they fail, so the checks
-# below look at the output text, not the exit code.
+# Labels are global under the platform domain, so pick one nobody else has. If the app doesn't
+# exist yet, a starter app is deployed first. The custom-domain part is a preview: it needs a
+# domain you own and DNS changes at your provider.
 
 title: Give your app a friendly address
 settings:
   prompt: '[bold green]you@laptop[/] [bold blue]~/my-app[/] [bold]$[/] '
   typing_speed: 0.03
-  jitter: 0.4
   timeout: 180
+  stop_on_failure: true
 vars:
   project: showrun-demo
   app: hello-domain
   label: showrun-hello
-  base_domain: apps.clue2.app
   repo: https://github.com/clue2solve/c2a-test-app
-  branch: main
-  health_path: /health
-  health_expect: '"status":"ok"'
-  custom_domain: example.com
-  custom_host: www.example.com
-  create_app: 'yes'
-  keep: 'no'
+requires:
+- run: c2a project use {{project}}
+  message: can't select project {{project}}
 setup:
-- 'c2a_guard() { c2a status 2>/dev/null | grep -qF "Active Project: {{project}} ("; }'
+- c2a app show {{app}} -f url | grep -q ^https || c2a app create {{app}} -g {{repo}}
 cleanup:
-- 'c2a_guard && [ "{{keep}}" != yes ] && c2a domain unassign {{label}}.{{base_domain}} --yes >/dev/null 2>&1; true'
-- 'c2a_guard && [ "{{keep}}" != yes ] && c2a app delete {{app}} -p {{project}} --yes >/dev/null 2>&1; true'
+- c2a domain unassign {{label}}.apps.clue2.app --yes
+- c2a app delete {{app}} -p {{project}} --yes
 steps:
-- run: c2a project use {{project}} >/dev/null && c2a_guard || exit 97
-  hidden: true
-- run: '[ "{{create_app}}" != yes ] || c2a app create {{app}} -g {{repo}} -b {{branch}} >/dev/null'
-  hidden: true
-- run: 'true'
-  hidden: true
-  wait_for: curl -sf "$(c2a app show {{app}} -f url){{health_path}}" >/dev/null || { sleep 5; false; }
-  wait_timeout: 900
 - title: The address you have now
   say: Every app gets a URL built from the app and project names.
   run: c2a app show {{app}} -f url
   expect_output: ^https://
+  retry: 900
+
 - title: Pick a platform domain
   run: c2a domain list
-  expect_output: '{{base_domain}}'
-  highlight:
-  - '{{base_domain}}'
+  expect_output: apps\.clue2\.app
+  highlight: apps\.clue2\.app
+
 - title: Assign a friendly label
   say: The platform creates the DNS record, a TLS certificate and the route. No DNS work on your side.
-  run: c2a domain assign {{label}} --app {{app}} --domain {{base_domain}}
+  run: c2a domain assign {{label}} --app {{app}} --domain apps.clue2.app
   expect_output: Domain assigned successfully
-  highlight:
-  - 'URL: .*'
+  highlight: 'URL: .*'
 - run: c2a domain assignments --app {{app}}
   expect_output: '{{label}}'
 - say: The certificate usually takes a minute or two.
-  wait_for: curl -sf https://{{label}}.{{base_domain}}{{health_path}} >/dev/null || { sleep 10; false; }
-  wait_timeout: 900
-- run: curl -s https://{{label}}.{{base_domain}}{{health_path}}; echo
-  expect_output: '{{health_expect}}'
+  run: curl https://{{label}}.apps.clue2.app/health
+  expect_output: '"status":"ok"'
+  retry: 900
+
 - title: Your own domain (preview)
   say: To use a domain you own, register it with the project and add two CNAME records per hostname at your DNS provider. Shown here without running.
-  run: c2a domain register {{custom_domain}}
+  run: c2a domain register example.com
   execute: false
   output: |
-    Registering domain {{custom_domain}}...
+    Registering domain example.com...
     Domain registered successfully!
 
     Domain ready! Use c2a domain add --app <app> <fqdn> to assign subdomains.
     You'll need to add 2 CNAME records at your DNS provider for each subdomain.
     Domain ID: <domain-id>
-- run: c2a domain add --app {{app}} {{custom_host}}
+- run: c2a domain add --app {{app}} www.example.com
   execute: false
   output: |
-    Assigning {{custom_host}} to {{app}}...
-      {{custom_host}} assigned.
+    Assigning www.example.com to {{app}}...
+      www.example.com assigned.
 
     Add these DNS records at your provider:
 
       Record 1 — Route traffic:
         Type:  CNAME
-        Name:  {{custom_host}}
+        Name:  www.example.com
         Value: ingress.apps.clue2.app
 
       Record 2 — TLS certificate:
         Type:  CNAME
-        Name:  _acme-challenge.{{custom_host}}
-        Value: _acme-challenge.{{custom_host}}.apps.clue2.app
+        Name:  _acme-challenge.www.example.com
+        Value: _acme-challenge.www.example.com.apps.clue2.app
+
 - title: Remove the label
   notes: Press s to skip if you want to keep the label.
-  run: c2a domain unassign {{label}}.{{base_domain}} --yes
+  run: c2a domain unassign {{label}}.apps.clue2.app --yes
   expect_output: removed

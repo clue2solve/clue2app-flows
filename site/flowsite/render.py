@@ -84,7 +84,9 @@ def shell_quote(s: str) -> str:
 
 def showrun_segments(verb: str, flow: Flow, values: Optional[Mapping[str, str]] = None) -> List[Segment]:
     values = values or {}
-    segs: List[Segment] = [(f"showrun {verb} {flow.yaml_file}", None, "text")]
+    # play: keep what the flow makes (it's your app); check: clean up afterwards.
+    keep = " --keep" if verb == "play" else ""
+    segs: List[Segment] = [(f"showrun {verb} {flow.yaml_file}{keep}", None, "text")]
     sep = " \\\n    -v " if len(flow.vars) > 2 else " -v "
     for v in flow.vars:
         text, kind = effective(v, values)
@@ -131,7 +133,7 @@ def customize_yaml(flow: Flow, values: Mapping[str, str], origin: str = "") -> s
             lines[i] = f"{m.group(1)}{m.group(2)}: {yaml_scalar(chosen[m.group(2)])}{comment}"
     header = [
         f"# Customized from {origin}/flows/{flow.id}",
-        f"# Your values are the defaults in vars: below. Run it with: showrun play {flow.yaml_file}",
+        f"# Your values are the defaults in vars: below. Run it with: showrun play {flow.yaml_file} --keep",
         "",
     ]
     return "\n".join(header) + "\n".join(lines)

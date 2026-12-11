@@ -1,43 +1,35 @@
-# Flow 01: sign in and deploy your first app.
+# Sign in and deploy your first app: install the CLI, sign in, deploy from Git, open the URL.
 #
-#   watch:     showrun play flow.yaml --offline        (recorded run, nothing executed)
-#   do it:     showrun play flow.yaml -v project=<your project> -v app=<app name> -v repo=<your repo URL> -v keep=yes
-#   test:      showrun check flow.yaml -v project=<sandbox project> -v app=<unique name>
-#
-# With keep=no (the default) the app is deleted when the flow ends, so `check` leaves nothing behind.
-# Pass keep=yes when you use the flow to deploy your own app.
+#   watch:   showrun play flow.yaml --offline
+#   do it:   showrun play flow.yaml -v project=<your project> -v app=<app name> -v repo=<repo URL> --keep
 
 title: Sign in and deploy your first app
 settings:
-  prompt: '[bold green]you@laptop[/] [bold blue]~/my-app[/] [bold]$[/] '
+  prompt: '[bold green]you@laptop[/] [bold blue]~[/] [bold]$[/] '
   typing_speed: 0.03
-  jitter: 0.4
   timeout: 180
+  stop_on_failure: true
+  env:
+    PIP_DISABLE_PIP_VERSION_CHECK: '1'
 vars:
   project: showrun-demo
-  app: hello-showrun
+  app: my-first-app
   repo: https://github.com/clue2solve/c2a-test-app
-  branch: main
-  health_path: /health
-  health_expect: '"status":"ok"'
-  python: python3.12
-  keep: 'no'
-setup:
-- 'c2a_guard() { c2a status 2>/dev/null | grep -qF "Active Project: {{project}} ("; }'
 cleanup:
-- c2a_guard && [ "{{keep}}" != yes ] && c2a app delete {{app}} -p {{project}} --yes >/dev/null 2>&1; true
+- c2a app delete {{app}} -p {{project}} --yes
 steps:
-- run: cd "$(mktemp -d /tmp/c2a-flow01-XXXXXX)" && {{python}} -m venv .venv && export VIRTUAL_ENV="$PWD/.venv" PATH="$PWD/.venv/bin:$PATH"
+- run: cd "$(mktemp -d)" && python3 -m venv .venv && . .venv/bin/activate
   hidden: true
+
 - title: Install the CLI
-  say: The Clue2App CLI is on PyPI. Here it goes into a fresh virtualenv; pipx install clue2app-cli works too.
-  run: pip install --quiet --upgrade clue2app-cli && c2a --version
-  expect_output: Clue2App CLI version \d+\.\d+\.\d+
-  timeout: 300
+  run: pip install -q clue2app-cli
+- run: c2a version
+  expect_output: version \d+\.\d+\.\d+
   recorded_output: |
     Clue2App CLI version 0.4.2
+
 - title: Sign in
-  say: c2a login opens your browser. Sign in there and the CLI picks up the session.
+  say: c2a login opens your browser. Sign in there and the CLI is ready.
   run: c2a login
   execute: false
   output: |
@@ -54,50 +46,20 @@ steps:
     ✅ Login successful!
        Logged in as: <you>
        Credentials saved for future use
-- run: c2a status
-  expect_output: Authenticated as
-  recorded_output: |
-    Clue2App CLI Status
 
-    Authenticated as <email>
-    API Connection: OK
-    Active Project: {{project}} ({{project}})
-
-    Config directory: ~/.c2a
 - title: Pick a project
-  say: Apps live in projects. Select the one to deploy into.
+  say: Apps live in projects.
   run: c2a project use {{project}}
-  expect_output: 'Active project set to: {{project}} '
+  expect_output: Active project set to
   recorded_output: |
     Active project set to: {{project}} ({{project}})
-- run: c2a_guard || exit 97
-  hidden: true
-- title: Check the code before you deploy
-  say: c2a analyze looks for a start command and a web entry point, the usual reasons a first deploy fails.
-  run: git clone --quiet --depth 1 {{repo}} my-app && cd my-app && ls
-  recorded_output: "Procfile\t\tREADME.md\t\tapp.py\t\t\trequirements.txt\n"
-- run: c2a analyze .
-  expect_output: Ready to deploy
-  highlight:
-  - Detected:.*
-  - Ready to deploy
-  recorded_output: |
-    Analyzing: ~/my-app
 
-    Detected: PYTHON (fastapi)
-    Procfile: ✓ web: uvicorn app:app --host 0.0.0.0 --port $PORT
-    Server:   ✓ app.py
-
-    ✓ Ready to deploy
-- title: Deploy it
-  say: No Dockerfile needed. The platform detects the language, builds an image and runs it.
-  run: c2a app create {{app}} -g {{repo}} -b {{branch}}
+- title: Deploy from Git
+  say: No Dockerfile and no YAML. The platform detects the language, builds an image and runs it.
+  run: c2a app create {{app}} -g {{repo}}
   expect_output: Deployment initiated
-  highlight:
-  - Deployment initiated!
+  highlight: Deployment initiated!
   recorded_output: |
-    c2a app create {{app}} -g {{repo}} -b main
-
     Application Deployment
     ========================================
       Project:     {{project}} ({{project}})
@@ -116,33 +78,34 @@ steps:
       c2a build logs {{app}}    # Monitor build progress
       c2a app list                 # See all apps
 - say: The first build takes two or three minutes.
-  wait_for: c2a build list {{app}} 2>/dev/null | grep -q Success || { sleep 5; false; }
-  wait_timeout: 900
-- run: c2a build list {{app}}
+  run: c2a build list {{app}}
   expect_output: Success
-  highlight:
-  - Success
+  highlight: Success
+  retry: 900
   recorded_output: |
     Project: {{project}}
-                                           Builds
-    ┏━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━┓
-    ┃ Image      ┃ Latest Build                           ┃ Status  ┃ Reason ┃ Build # ┃
-    ┡━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━┩
-    │ {{app}} │ <account-id>-{{app}}-image-build-1  │ Success │ CONFIG │ 1       │
-    └────────────┴────────────────────────────────────────┴─────────┴────────┴─────────┘
+                                             Builds
+    ┏━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━┓
+    ┃ Image        ┃ Latest Build                             ┃ Status  ┃ Reason ┃ Build # ┃
+    ┡━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━┩
+    │ my-first-app │ <account-id>-my-first-app-image-build-1  │ Success │ CONFIG │ 1       │
+    └──────────────┴──────────────────────────────────────────┴─────────┴────────┴─────────┘
+
 - title: Open it
-  wait_for: curl -sf "$(c2a app show {{app}} -f url){{health_path}}" >/dev/null || { sleep 5; false; }
-  wait_timeout: 600
-- run: APP_URL=$(c2a app show {{app}} -f url) && echo "$APP_URL"
+  run: c2a app show {{app}} -f url
   expect_output: ^https://
+  capture: APP_URL
+  retry: 300
   recorded_output: |
     https://{{app}}.{{project}}.apps.clue2.app
-- run: curl -s "$APP_URL{{health_path}}"; echo
-  expect_output: '{{health_expect}}'
+- run: curl $APP_URL/health
+  expect_output: '"status":"ok"'
+  retry: 300
   recorded_output: |
-    {{{health_expect}},"app":"c2a-test-app"}
+    {"status":"ok","app":"c2a-test-app"}
+
 - title: Read the logs
-  run: c2a app logs {{app}} -n 20
+  run: c2a app logs {{app}}
   expect_output: Fetching logs for
   recorded_output: |
     Fetching logs for: {{app}}
@@ -150,18 +113,3 @@ steps:
     INFO:     Waiting for application startup.
     INFO:     Application startup complete.
     INFO:     Uvicorn running on http://0.0.0.0:8080 (Press CTRL+C to quit)
-- run: c2a app list
-  expect_output: '{{app}}'
-  highlight:
-  - Ready
-  recorded_output: |
-    Project: {{project}}
-                                      Applications
-    ┏━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━┓
-    ┃ App          ┃ Namespace    ┃ Git Source              ┃ Build Status ┃ Builds ┃
-    ┡━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━┩
-    │ day2-1211    │ {{project}} │ clue2solve/c2a-test-app │ Ready        │ 1      │
-    │ dom-1211     │ {{project}} │ clue2solve/c2a-test-app │ Ready        │ 1      │
-    │ {{app}}   │ {{project}} │ clue2solve/c2a-test-app │ Ready        │ 1      │
-    │ hello-domain │ {{project}} │ clue2solve/c2a-test-app │ Ready        │ 1      │
-    └──────────────┴──────────────┴─────────────────────────┴──────────────┴────────┘

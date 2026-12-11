@@ -4,8 +4,9 @@
 Why this exists: `showrun record` is interactive (you type the demo in a shell). These flows
 are written by hand, so this script plays the role of `record` for an existing flow file:
 
-  * runs `setup`, every step and `cleanup` in one persistent shell (showrun's own Shell),
-  * checks exit codes, `expect_output` and `wait_for` exactly like `showrun check`,
+  * checks `requires` first, then runs `setup`, every step and `cleanup` in one persistent shell,
+    using showrun's own engine, so `retry`, `capture`, exit codes, `expect_output` and `wait_for`
+    behave exactly as in `showrun check` (needs showrun >= 0.2),
   * scrubs every captured output (tokens, JWTs, emails, AWS account IDs, ARNs, internal
     hostnames, connection strings, the login poll URL ...) and swaps the live values of the
     flow's vars back to `{{var}}` placeholders, so the recording replays with *your* names,
@@ -28,6 +29,7 @@ from typing import Dict, List, Tuple
 
 import yaml
 
+from showrun.engine import run_step, unmet_requirements
 from showrun.model import load_demo
 from showrun.player import _strip_ansi
 from showrun.record import dump_yaml
@@ -46,7 +48,7 @@ SCRUB: List[Tuple[str, str]] = [
     (r"\barn:aws[a-z-]*:[^\s\"',]+", "<arn>"),
     (r"\b\d{12}\.dkr\.ecr\.[a-z0-9-]+\.amazonaws\.com[^\s\"']*", "<registry>/<image>"),
     (r"\b(postgres(ql)?|mysql|mongodb(\+srv)?|redis|amqp)://[^\s\"']+", r"\1://<redacted>"),
-    (r"(?i)(password|passwd|pwd|secret|token|api[_-]?key)(\"?\s*[:=]\s*\"?)(?!<)(?![^\s\"',}]*\*\*\*\*)[^\s\"',}]+", r"\1\2<redacted>"),
+    (r"(?i)(password|passwd|pwd|secret|token|api[_-]?key)(\"?\s*[:=]\s*\"?)(?!<)(?!\{\{)(?![^\s\"',}]*\*\*\*\*)[^\s\"',}]+", r"\1\2<redacted>"),
     (r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", "<email>"),
     (r"(?<![\d.])\d{12}(?![\d.])", "<aws-account>"),
     (r"\b\d{13}(?=-)", "<account-id>"),
@@ -83,12 +85,14 @@ PLACEHOLDER_MIN_LEN = 5
 
 def scrub(text: str, placeholders: Dict[str, str]) -> str:
     text = _strip_ansi(text).replace("\r\n", "\n").replace("\r", "")
-    # Live values -> {{var}}, longest first so 'app-2' beats 'app'.
-    for value, name in sorted(placeholders.items(), key=lambda kv: -len(kv[0])):
-        text = text.replace(value, "{{" + name + "}}")
     lines = []
     for line in text.split("\n"):
         boxed = any(c in line for c in "│┃║")
+        # Live values -> {{var}}, longest first so 'app-2' beats 'app'. Not inside table rows:
+        # a placeholder of a different length would break the borders.
+        if not boxed:
+            for value, name in sorted(placeholders.items(), key=lambda kv: -len(kv[0])):
+                line = line.replace(value, "{{" + name + "}}")
         for pat, rep in SCRUB:
             if not boxed:
                 line = re.sub(pat, rep, line)
@@ -161,6 +165,13 @@ def main() -> int:
     sh = Shell(s.shell, cwd=s.cwd, env=env, size=(int(env["COLUMNS"]), 30))
     failures: List[str] = []
     recorded: Dict[int, str] = {}
+    unmet = unmet_requirements(demo, sh)
+    if unmet:
+        sh.close()
+        for msg in unmet:
+            print(f"requirement not met: {msg}", file=sys.stderr)
+        print("nothing was run", file=sys.stderr)
+        return 1
     try:
         for cmd in demo.setup:
             r = sh.run(cmd, timeout=s.timeout or args.timeout)
@@ -174,22 +185,18 @@ def main() -> int:
             if step.run and step.background:
                 sh.start_background(step.run)
             elif step.run:
-                r = sh.run(step.run, timeout=step.timeout or s.timeout or args.timeout)
+                outcome = run_step(sh, step, s.timeout or args.timeout)
+                r = outcome.result
                 out = _strip_ansi(r.output)
-                problems = []
-                if r.timed_out:
-                    problems.append("timed out")
-                elif not step.exit_ok(r.exit_code):
-                    problems.append(f"exit {r.exit_code}")
-                if step.expect_output and not re.search(step.expect_output, out, re.M):
-                    problems.append(f"output missing /{step.expect_output}/")
+                problems = outcome.problems
                 if problems:
                     tail = " | ".join(scrub(out, placeholders).strip().splitlines()[-4:])
                     failures.append(f"{label}: {'; '.join(problems)} … {tail}")
                     print(f"  FAIL {label}: {'; '.join(problems)}\n       … {tail}")
                 else:
-                    print(f"  ok   {label} ({r.duration:.1f}s)")
-                if not step.hidden:
+                    tries = f", attempt {outcome.attempts}" if outcome.attempts > 1 else ""
+                    print(f"  ok   {label} ({r.duration:.1f}s{tries})")
+                if not step.hidden and _strip_ansi(r.output).strip():
                     recorded[i] = scrub(r.output, placeholders)
             if step.wait_for:
                 if sh.wait_for(step.wait_for, step.wait_timeout, interval=5):
@@ -197,6 +204,17 @@ def main() -> int:
                 else:
                     failures.append(f"{label}: wait_for gave up after {step.wait_timeout}s")
                     print(f"  FAIL {label}: wait_for gave up")
+            if failures and s.stop_on_failure:
+                print("  stopping: stop_on_failure is set")
+                break
+        else:
+            for v in demo.verify:
+                outcome = run_step(sh, v, s.timeout or args.timeout)
+                if outcome.problems:
+                    failures.append(f"verify `{v.label()}`: {'; '.join(outcome.problems)}")
+                    print(f"  FAIL verify {v.label()}: {'; '.join(outcome.problems)}")
+                else:
+                    print(f"  ok   verify {v.label()}")
     finally:
         for cmd in demo.cleanup:
             try:
@@ -219,7 +237,11 @@ def main() -> int:
         return 1
     for i, out in recorded.items():
         raw_steps[i]["recorded_output"] = out
-    path.write_text("\n".join(header).rstrip() + "\n\n" + dump_yaml(raw) if header else dump_yaml(raw))
+    body = dump_yaml(raw)
+    # Keep the flow readable: a blank line before each titled section of steps.
+    body = re.sub(r"\n(- title: )", r"\n\n\1", body.replace("\nsteps:\n\n", "\nsteps:\n"))
+    body = body.replace("\nsteps:\n\n- title: ", "\nsteps:\n- title: ")
+    path.write_text("\n".join(header).rstrip() + "\n\n" + body if header else body)
     print(f"saved {len(recorded)} recorded outputs to {path}"
           + (f" ({len(failures)} failures, --force)" if failures else ""))
     return 1 if failures else 0

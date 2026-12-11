@@ -98,7 +98,7 @@
     }
     return [
       '# Customized from ' + window.location.origin + '/flows/' + flow.id,
-      '# Your values are the defaults in vars: below. Run it with: showrun play ' + flow.yamlFile,
+      '# Your values are the defaults in vars: below. Run it with: showrun play ' + flow.yamlFile + ' --keep',
       '',
     ].join('\n') + lines.join('\n');
   }
@@ -119,7 +119,8 @@
     var verb = el.getAttribute('data-showrun');
     var sep = flow.vars.length > 2 ? ' \\\n    -v ' : ' -v ';
     var frag = document.createDocumentFragment();
-    frag.appendChild(document.createTextNode('showrun ' + verb + ' ' + flow.yamlFile));
+    // play: keep what the flow makes (it's your app); check: clean up afterwards.
+    frag.appendChild(document.createTextNode('showrun ' + verb + ' ' + flow.yamlFile + (verb === 'play' ? ' --keep' : '')));
     flow.vars.forEach(function (v) {
       var e = effective(v);
       frag.appendChild(document.createTextNode(sep + v.name + '='));

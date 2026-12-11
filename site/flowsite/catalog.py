@@ -98,6 +98,9 @@ class Step:
     output: str = ""
     output_label: str = ""
     wait_for: str = ""
+    retry: bool = False                                   # showrun re-runs it until it passes
+    captures: List[str] = field(default_factory=list)     # shell variables it sets for later steps
+    capture_cmd: str = ""                                 # the same step done by hand, when simple
 
 
 @dataclass
@@ -369,7 +372,11 @@ def _build_steps(steps: List[Dict[str, Any]]) -> List[Step]:
             continue
         st = Step(title=_text(s.get("title")).strip(), say=_text(s.get("say")).strip(),
                   run=_text(s.get("run")).rstrip(), background=bool(s.get("background")),
-                  wait_for=_text(s.get("wait_for")).strip())
+                  wait_for=_text(s.get("wait_for")).strip(), retry=bool(s.get("retry")))
+        cap = s.get("capture")
+        st.captures = [cap] if isinstance(cap, str) else [str(k) for k in cap] if isinstance(cap, dict) else []
+        if isinstance(cap, str) and st.run and "\n" not in st.run:
+            st.capture_cmd = f"{cap}=$({st.run})"
         if st.run:
             canned = s.get("execute") is False
             sample = s.get("output") if canned else s.get("recorded_output")
