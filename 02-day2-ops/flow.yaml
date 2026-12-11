@@ -33,7 +33,7 @@ vars:
 setup:
 - 'c2a_guard() { c2a status 2>/dev/null | grep -qF "Active Project: {{project}} ("; }'
 cleanup:
-- 'c2a_guard && [ "{{keep}}" != yes ] && c2a app delete {{app}} -p {{project}} --yes >/dev/null 2>&1; true'
+- c2a_guard && [ "{{keep}}" != yes ] && c2a app delete {{app}} -p {{project}} --yes >/dev/null 2>&1; true
 steps:
 - run: c2a project use {{project}} >/dev/null && c2a_guard || exit 97
   hidden: true
@@ -47,27 +47,49 @@ steps:
   say: Start with the app's URL and its health check.
   run: APP_URL=$(c2a app show {{app}} -f url) && echo "$APP_URL" && curl -s "$APP_URL{{health_path}}"; echo
   expect_output: '{{health_expect}}'
+  recorded_output: |
+    https://{{app}}.{{project}}.apps.clue2.app
+    {{{health_expect}},"app":"c2a-test-app"}
 - title: Runtime logs
   run: c2a app logs {{app}} -n 20
   expect_output: Fetching logs for
   highlight:
   - Application startup complete.*
+  recorded_output: |
+    Fetching logs for: {{app}}
+    INFO:     Started server process [1]
+    INFO:     Waiting for application startup.
+    INFO:     Application startup complete.
+    INFO:     Uvicorn running on http://0.0.0.0:8080 (Press CTRL+C to quit)
 - title: Builds
   say: Every deploy is a build. List them, then read the latest build's log.
   run: c2a build list {{app}}
   expect_output: Success
   highlight:
   - Success
-- run: c2a build logs {{app}} -n 2
+  recorded_output: |
+    Project: {{project}}
+                                           Builds
+    ┏━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━┓
+    ┃ Image      ┃ Latest Build                           ┃ Status  ┃ Reason ┃ Build # ┃
+    ┡━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━┩
+    │ {{app}} │ <account-id>-{{app}}-image-build-1  │ Success │ CONFIG │ 1       │
+    └────────────┴────────────────────────────────────────┴─────────┴────────┴─────────┘
+- run: c2a build logs {{app}} | tail -n 3
   expect_output: Build successful
   highlight:
   - Build successful
+  recorded_output: |2
+
+    ===== completion =====
+    Build successful
+  say: The full build log is long; the end tells you whether it worked.
 - title: Environment variables
   say: Set a runtime variable; the app rolls to a new revision that sees it. (Scripted preview — see notes.)
   notes: c2a env set/list/unset shell out to kubectl in CLI 0.4.2, so they only work with a cluster kubeconfig. This output is the CLI's format, not a recorded run.
   run: c2a env set {{app}} {{env_key}}={{env_value}}
   execute: false
-  output: |
+  output: |2
 
     Setting environment variables on {{app}}
       {{env_key}}={{env_value}}
@@ -76,7 +98,7 @@ steps:
     New revision will be deployed automatically
 - run: c2a env list {{app}}
   execute: false
-  output: |
+  output: |2
 
     Environment Variables: {{app}}
     Project: {{project}} ({{project}})
@@ -105,10 +127,17 @@ steps:
   expect_output: Service restarted successfully
   highlight:
   - Service restarted successfully!
+  recorded_output: |
+    Restarting: {{app}}
+    Project: {{project}}
+    ============================================================
+    Service restarted successfully!
 - wait_for: curl -sf "$(c2a app show {{app}} -f url){{health_path}}" >/dev/null || { sleep 5; false; }
   wait_timeout: 300
 - run: curl -s "$APP_URL{{health_path}}"; echo
   expect_output: '{{health_expect}}'
+  recorded_output: |
+    {{{health_expect}},"app":"c2a-test-app"}
 - title: Delete
   say: Delete shows exactly which app it resolved before it removes anything.
   notes: Press s to skip this if you are running the flow against an app you want to keep.
@@ -116,6 +145,14 @@ steps:
   expect_output: Deleted {{app}}\.
   highlight:
   - Deleted .*
+  recorded_output: |
+    About to delete:
+      app       : {{app}}
+      k8s name  : <account-id>-{{app}}-image
+      project   : {{project}}
+      namespace : {{project}}
+      git       : {{repo}}.git
+    Deleted {{app}}.
 - run: for i in $(seq 20); do c2a app show {{app}} -f url >/dev/null 2>&1 || break; sleep 3; done; c2a app show {{app}} -f url
   hidden: true
   expect_output: Service not found

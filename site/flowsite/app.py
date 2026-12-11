@@ -174,9 +174,11 @@ def create_app(flows_dir: Optional[Path] = None, repo_url: Optional[str] = None)
         flow = get_flow(request.path_params["flow_id"])
         if not flow.available:
             return page(request, "unavailable.html", {"flow": flow}, status=503)
-        view = request.query_params.get("view", "commands")
+        # Lead with the replay when there is one: it's what people come to watch.
+        default = "replay" if flow.cast else "commands"
+        view = request.query_params.get("view", default)
         if view not in ("commands", "showrun", "replay"):
-            view = "commands"
+            view = default
         return page(request, "flow.html", {"flow": flow, "view": view})
 
     async def flow_yaml(request: Request) -> Response:

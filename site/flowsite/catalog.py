@@ -23,7 +23,7 @@ import logging
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import yaml
 
@@ -331,7 +331,8 @@ def cast_info(raw: str) -> CastInfo:
     cols = int(term.get("cols") or header.get("width") or 100)
     rows = int(term.get("rows") or header.get("height") or 30)
     t = last = last_output = 0.0
-    markers: List[float] = []  # time of the last output before each marker
+    markers: List[Tuple[float, int]] = []  # (time of the last output, printable chars so far) per marker
+    shown = 0
     abs_t = 0.0
     for line in lines[1:]:
         ev = json.loads(line)
@@ -342,11 +343,15 @@ def cast_info(raw: str) -> CastInfo:
         t += min(max(abs_t - last, 0.0), IDLE_TIME_LIMIT)
         last = abs_t
         if ev[1] == "m":
-            markers.append(last_output)
+            markers.append((last_output, shown))
         elif ev[1] == "o":
             last_output = t
-    # Poster: the end of the first step, when the first command and its output are on screen.
-    poster = markers[1] if len(markers) > 1 else min(3.0, t)
+            shown += len(re.sub(r"\x1b\[[0-9;?]*[A-Za-z]|\s", "", str(ev[2]) if len(ev) > 2 else ""))
+    # Poster: the end of the first step that put something worth seeing on screen (hidden setup
+    # steps print nothing, and a blank poster reads as "no replay").
+    poster = next((m for m, n in markers[1:] if n >= 400), None)
+    if poster is None:
+        poster = markers[-1][0] if markers else min(3.0, t)
     ts = header.get("timestamp")
     rendered = None
     if isinstance(ts, (int, float)):
