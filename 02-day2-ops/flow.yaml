@@ -116,5 +116,6 @@ steps:
   expect_output: Deleted {{app}}\.
   highlight:
   - Deleted .*
-- run: c2a app show {{app}} -f url
+- run: for i in $(seq 20); do c2a app show {{app}} -f url >/dev/null 2>&1 || break; sleep 3; done; c2a app show {{app}} -f url
+  hidden: true
   expect_output: Service not found
