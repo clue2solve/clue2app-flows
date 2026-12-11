@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}c2a CLI flows{% endblock %} · clue2app</title>
+<meta name="description" content="{% block description %}Watch the c2a CLI do real work, copy the exact commands, and run each flow for your own app.{% endblock %}">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="/static/favicon.svg?v={{ asset_v }}" type="image/svg+xml">
+<script src="/static/theme.js?v={{ asset_v }}"></script>
+<link rel="stylesheet" href="/static/tokens.css?v={{ asset_v }}">
+{% block head %}{% endblock %}
+<link rel="stylesheet" href="/static/site.css?v={{ asset_v }}">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="/" aria-label="clue2app flows, home">
+      <img src="/static/logo-mark.svg?v={{ asset_v }}" alt="" width="48" height="26">
+      <span class="brand-name">clue2app <span class="brand-sub">flows</span></span>
+    </a>
+    <nav class="topnav" aria-label="Site">
+      <a href="/">All flows</a>
+      <a href="https://clue2app.ai/docs/cli-quickstart">CLI docs</a>
+      <a href="{{ repo_url }}">GitHub</a>
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch theme" hidden>
+        <svg class="i-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <svg class="i-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+      </button>
+    </nav>
+  </div>
+</header>
+<main id="main" class="wrap" tabindex="-1">
+{% block main %}{% endblock %}
+</main>
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <span>Build it. Run it. Let agents watch it.</span>
+    <span class="footer-links">
+      <a href="https://clue2app.ai">clue2app.ai</a>
+      <a href="https://pypi.org/project/clue2app-cli/">c2a on PyPI</a>
+      <a href="https://pypi.org/project/showrun-cli/">showrun</a>
+    </span>
+  </div>
+</footer>
+{% block scripts %}{% endblock %}
+</body>
+</html>

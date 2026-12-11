@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Flow unavailable{% endblock %}
+{% block main %}
+<nav class="crumbs" aria-label="Breadcrumb">
+  <a href="/">All flows</a><span aria-hidden="true">/</span><span aria-current="page" class="mono">{{ flow.id }}</span>
+</nav>
+<div class="empty empty-page">
+  <span class="chip chip-unavailable">Unavailable</span>
+  <h1 class="empty-title">This flow isn't available right now</h1>
+  <p>It's held back until it passes the publishing checks. It will be back after the next update.</p>
+  <a class="btn btn-primary" href="/">Browse the other flows</a>
+</div>
+{% endblock %}

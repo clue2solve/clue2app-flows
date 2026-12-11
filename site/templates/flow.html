@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% block title %}{{ flow.label }}{% endblock %}
+{% block description %}{{ flow.outcome }}{% endblock %}
+{% block head %}
+{% if flow.cast %}<link rel="stylesheet" href="{{ player_css.url }}" integrity="{{ player_css.sri }}" crossorigin="anonymous">{% endif %}
+{% endblock %}
+{% macro term(segs, copy_label='Copy command', prompt=True, extra='') -%}
+<div class="term{{ extra }}">
+  <pre><code>{% if prompt %}<span class="prompt" aria-hidden="true">$ </span>{% endif %}<span class="cmd" data-copy>{{ render.to_html(segs) }}</span></code></pre>
+  <button type="button" class="copy js-only" aria-label="{{ copy_label }}">Copy</button>
+</div>
+{%- endmacro %}
+{% macro cmd(text, background=False) -%}
+{{ term(render.segments(text, flow.vars), extra=' term-bg' if background else '') }}
+{%- endmacro %}
+{% block main %}
+<nav class="crumbs" aria-label="Breadcrumb">
+  <a href="/">All flows</a><span aria-hidden="true">/</span><span aria-current="page">{{ flow.label }}</span>
+</nav>
+
+<header class="flow-head">
+  <p class="eyebrow">{{ flow.area }}</p>
+  <h1>{{ flow.title }}</h1>
+  <p class="outcome">{{ flow.outcome }} <span class="chip chip-{{ flow.status }}">{{ status_labels[flow.status] }}</span></p>
+  {% if flow.status == 'canned' %}
+  <div class="callout callout-warn" role="note">
+    <strong>Scripted preview.</strong> The commands on this page are the real ones. The output is sample output from a scripted walkthrough, not a recording of a live session, so your names, URLs and timings will differ.
+  </div>
+  {% elif flow.status == 'planned' %}
+  <div class="callout" role="note">
+    <strong>Not recorded yet.</strong> This flow hasn't been run end to end and recorded. The commands are the intended ones; expect details to change.
+  </div>
+  {% endif %}
+</header>
+
+<section class="panel" aria-labelledby="vars-title">
+  <div class="panel-head">
+    <h2 id="vars-title">Use this flow for your app</h2>
+    <p class="panel-sub">{% if flow.vars %}Type your own names. The commands, the showrun command and the download update as you type. Nothing leaves this page.{% else %}This flow has nothing to fill in. Download it and run it as-is.{% endif %}</p>
+  </div>
+  {% if flow.vars %}
+  <form class="fields" id="vars-form" autocomplete="off" novalidate>
+    {% for v in flow.vars %}
+    <div class="field">
+      <label class="field-name" for="var-{{ v.name }}"><code>{{ v.name }}</code>{% if v.required %}<span class="req">required</span>{% endif %}</label>
+      <input class="input" id="var-{{ v.name }}" name="{{ v.name }}" type="text" value="{{ v.example }}" placeholder="{{ v.example }}" data-var-input="{{ v.name }}" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="var-{{ v.name }}-help">
+      <span class="help" id="var-{{ v.name }}-help">{{ v.description }}{% if v.example %} · example <code>{{ v.example }}</code>{% endif %}</span>
+    </div>
+    {% endfor %}
+  </form>
+  {% endif %}
+  <div class="actions">
+    <button type="button" class="btn btn-primary js-only" id="download">
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Download your flow
+    </button>
+    {% if flow.vars %}<button type="button" class="btn btn-ghost js-only" id="reset" disabled>Reset to examples</button>{% endif %}
+    <a class="btn btn-ghost no-js-only" href="/flows/{{ flow.id }}/flow.yaml">View the flow file</a>
+    <span class="missing-note" id="missing-note" role="status" aria-live="polite"></span>
+  </div>
+</section>
+
+<div class="tabs" role="tablist" aria-label="Ways to use this flow">
+  {% for key, label in [('commands', 'CLI commands'), ('showrun', 'Run with showrun'), ('replay', 'Recorded run')] %}
+  <a class="tab" role="tab" id="tab-{{ key }}" href="?view={{ key }}" aria-controls="panel-{{ key }}" aria-selected="{{ 'true' if view == key else 'false' }}" tabindex="{{ '0' if view == key else '-1' }}" data-view="{{ key }}">{{ label }}</a>
+  {% endfor %}
+</div>
+
+<section class="tabpanel" role="tabpanel" id="panel-commands" aria-labelledby="tab-commands" tabindex="0"{% if view != 'commands' %} hidden{% endif %}>
+  {% if not flow.steps %}
+  <div class="empty"><p class="empty-title">No commands yet</p><p>This flow doesn't have any steps to show.</p></div>
+  {% endif %}
+  {% for s in flow.steps %}
+  {% if s.title %}<h3 class="step-title">{{ s.title | tpl(flow) }}</h3>{% endif %}
+  {% if s.say %}<p class="say">{{ s.say | tpl(flow) }}</p>{% endif %}
+  {% if s.run %}
+  {{ cmd(s.run, s.background) }}
+  {% if s.background %}<p class="small">Runs in the background while the next steps continue.</p>{% endif %}
+  {% if s.output %}
+  <div class="out">
+    <div class="out-label">{{ s.output_label }}</div>
+    <pre><code>{{ s.output | tpl(flow) }}</code></pre>
+  </div>
+  {% endif %}
+  {% endif %}
+  {% if s.wait_for %}
+  <p class="small wait-label">Wait until this succeeds:</p>
+  {{ cmd(s.wait_for) }}
+  {% endif %}
+  {% endfor %}
+</section>
+
+<section class="tabpanel" role="tabpanel" id="panel-showrun" aria-labelledby="tab-showrun" tabindex="0"{% if view != 'showrun' %} hidden{% endif %}>
+  <p>{% if flow.status == 'canned' %}Walk through this flow in your own terminal at your own pace. showrun types each command and shows the sample output when you press Enter. In this flow nothing is run for real, so it is safe to try anywhere; to do it for real, run the commands from the CLI commands tab.{% else %}Run this flow in your own terminal as a guided walkthrough. showrun types each command, runs it for real when you press Enter, and checks that the output looks right before you move on.{% endif %}</p>
+  <ol class="steps">
+    <li><strong>Install showrun</strong> (Python 3.9 or later).
+      {{ term([('pip install showrun-cli', None, 'text')]) }}
+    </li>
+    <li><strong>Get the flow.</strong> <span class="js-only-inline"><em>Download your flow</em> saves it with your values as the defaults. Or</span> use the <a href="/flows/{{ flow.id }}/flow.yaml">original flow file</a> (also <a href="{{ repo_url }}/blob/main/{{ flow.source }}" rel="noopener">on GitHub</a>) and pass your values on the command line.
+      <div class="inline-actions js-only"><button type="button" class="btn btn-primary btn-sm" data-download>Download your flow</button></div>
+    </li>
+    <li><strong>Play it.</strong>
+      <div class="term">
+        <pre><code><span class="prompt" aria-hidden="true">$ </span><span class="cmd" data-copy data-showrun="play">{{ render.to_html(render.showrun_segments('play', flow)) }}</span></code></pre>
+        <button type="button" class="copy js-only" aria-label="Copy the showrun play command">Copy</button>
+      </div>
+      <p class="small">With the downloaded file your values are already the defaults, so <code>showrun play {{ flow.yaml_file }}</code> is enough.</p>
+    </li>
+  </ol>
+
+  <h3 class="h3">Keys while it runs</h3>
+  <div class="table-wrap">
+    <table class="keys">
+      <caption class="sr-only">showrun keys</caption>
+      <tbody>
+        <tr><td><kbd>Enter</kbd></td><td>Run the typed command, or go on to the next step</td></tr>
+        <tr><td><kbd>s</kbd></td><td>Skip this step</td></tr>
+        <tr><td><kbd>b</kbd></td><td>Go back one step</td></tr>
+        <tr><td><kbd>?</kbd></td><td>Show every key</td></tr>
+        <tr><td><kbd>q</kbd></td><td>Quit (cleanup still runs)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 class="h3">Run it unattended</h3>
+  <p><code>showrun check</code> runs every step without pausing, checks exit codes and expected output, and exits with 1 if anything fails, so it fits in CI.{% if flow.status == 'canned' %} In this flow every step is a scripted preview, so check only rehearses it.{% else %} It makes real changes in the project you point it at; use a sandbox project.{% endif %}</p>
+  <div class="term">
+    <pre><code><span class="prompt" aria-hidden="true">$ </span><span class="cmd" data-copy data-showrun="check">{{ render.to_html(render.showrun_segments('check', flow)) }}</span></code></pre>
+    <button type="button" class="copy js-only" aria-label="Copy the showrun check command">Copy</button>
+  </div>
+
+  <details class="details">
+    <summary>The flow file{% if flow.vars %}, with your values{% endif %}</summary>
+    <div class="term term-yaml">
+      <pre><code data-copy id="flow-yaml">{{ render.customize_yaml(flow, {}, (request.base_url|string).rstrip('/')) }}</code></pre>
+      <button type="button" class="copy js-only" aria-label="Copy the flow file">Copy</button>
+    </div>
+  </details>
+</section>
+
+<section class="tabpanel" role="tabpanel" id="panel-replay" aria-labelledby="tab-replay" tabindex="0"{% if view != 'replay' %} hidden{% endif %}>
+  {% if flow.cast %}
+  <p class="replay-note"><span class="chip chip-{{ flow.status }}">{{ status_labels[flow.status] }}</span>
+  {% if flow.status == 'recorded' %}{% set when = flow.recorded_at or flow.cast.rendered_at %}
+    A real run{% if when %}, recorded {{ when }}{% endif %}{% if flow.cli_version %} with <code>c2a</code> {{ flow.cli_version }}{% endif %}. It uses the example values, not yours.
+  {% else %}
+    A scripted preview{% if flow.cast.rendered_at %}, rendered {{ flow.cast.rendered_at }}{% endif %}: it shows the commands with sample output. It is not a recording of a live run.
+  {% endif %}
+  </p>
+  <div class="player-frame">
+    <div class="player" id="player" role="region" aria-label="Replay: {{ flow.label }}"
+         data-src="/flows/{{ flow.id }}/cast" data-cols="{{ flow.cast.cols }}" data-rows="{{ flow.cast.rows }}"
+         data-poster="{{ flow.cast.poster }}" data-idle="1.5">
+      <div class="player-skeleton" aria-hidden="true"></div>
+    </div>
+    <div class="player-fallback" id="player-fallback" role="status" hidden>
+      The replay couldn't load here. <a href="/flows/{{ flow.id }}/cast" download="{{ flow.id }}.cast">Download the cast</a> and play it with <code>asciinema play {{ flow.id }}.cast</code>.
+    </div>
+    <noscript><div class="player-fallback">The replay needs JavaScript. <a href="/flows/{{ flow.id }}/cast" download="{{ flow.id }}.cast">Download the cast</a> and play it with <code>asciinema play {{ flow.id }}.cast</code>.</div></noscript>
+  </div>
+  <p class="small">{% if flow.cast.steps > 1 %}The marks on the progress bar are the steps; press <kbd>[</kbd> and <kbd>]</kbd> to jump between them. {% endif %}Space pauses, and the button in the corner goes full screen.</p>
+  {% elif flow.cast_withheld %}
+  <div class="empty">
+    <p class="empty-title">Replay unavailable</p>
+    <p>This flow's replay is held back until it passes the publishing checks. The <a href="?view=commands" data-view-link="commands">CLI commands</a> tab has every step, and you can <a href="?view=showrun" data-view-link="showrun">run it yourself with showrun</a>.</p>
+  </div>
+  {% else %}
+  <div class="empty">
+    <p class="empty-title">No replay yet</p>
+    <p>This flow hasn't been rendered as a replay. The <a href="?view=commands" data-view-link="commands">CLI commands</a> tab has every step, and you can <a href="?view=showrun" data-view-link="showrun">run it yourself with showrun</a>.</p>
+  </div>
+  {% endif %}
+</section>
+
+<script type="application/json" id="flow-data">{{ render.page_data_json(flow) }}</script>
+{% endblock %}
+{% block scripts %}
+{% if flow.cast %}<script src="{{ player_js.url }}" integrity="{{ player_js.sri }}" crossorigin="anonymous" defer></script>{% endif %}
+<script src="/static/flow.js?v={{ asset_v }}" defer></script>
+{% endblock %}
