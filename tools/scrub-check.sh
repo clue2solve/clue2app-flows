@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Publication gate: grep every file in the repo for things that must never be published.
+# Skips the scrubbers themselves and the site tests (they hold fake leaks on purpose).
 # Prints each hit as file:line:match and exits 1 if there is any. Run before every commit/push.
 cd "$(dirname "$0")/.." || exit 2
 fail=0
 check() {  # label, extended regex
   local hits
-  hits=$(grep -rEnI --exclude-dir=.git --exclude=scrub-check.sh --exclude=capture.py -e "$2" . 2>/dev/null)
+  hits=$(grep -rEnI --exclude-dir=.git --exclude=scrub-check.sh --exclude=capture.py --exclude=scrub.py --exclude-dir=tests --exclude-dir=.venv -e "$2" . 2>/dev/null)
   if [ -n "$hits" ]; then
     echo "== $1"; echo "$hits" | cut -c1-200; fail=1
   else
