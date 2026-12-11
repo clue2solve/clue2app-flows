@@ -69,7 +69,7 @@
       "title": "Day-2 operations on a running app",
       "outcome": "Read logs and builds, set config, restart and remove an app without leaving the terminal.",
       "status": "recorded",
-      "recorded_at": null,
+      "recorded_at": "2026-12-11",
       "cli_version": "0.4.2",
       "showrun_version": "0.1.0",
       "showcase": false,

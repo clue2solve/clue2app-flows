@@ -36,7 +36,9 @@ def test_flow_page_renders(client, fid, view):
     assert "Use this flow for your app" in html
     for tab in ("CLI commands", "Run with showrun", "Recorded run"):
         assert tab in html
-    selected = view if view in ("commands", "showrun", "replay") else "commands"
+    has_replay = f'href="/flows/{fid}/cast"' in html
+    default = "replay" if has_replay else "commands"  # the replay leads when there is one
+    selected = view if view in ("commands", "showrun", "replay") else default
     assert re.search(rf'id="tab-{selected}"[^>]*aria-selected="true"', html)
     assert re.search(rf'id="panel-{selected}"[^>]*tabindex="0">', html)  # not hidden
     data = json.loads(re.search(r'<script type="application/json" id="flow-data">(.*?)</script>', html, re.S).group(1))
