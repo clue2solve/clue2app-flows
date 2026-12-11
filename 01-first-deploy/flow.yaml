@@ -27,7 +27,7 @@ setup:
 cleanup:
 - c2a_guard && [ "{{keep}}" != yes ] && c2a app delete {{app}} -p {{project}} --yes >/dev/null 2>&1; true
 steps:
-- run: cd "$(mktemp -d /tmp/c2a-flow01-XXXXXX)" && {{python}} -m venv .venv && . .venv/bin/activate && PS1=''
+- run: cd "$(mktemp -d /tmp/c2a-flow01-XXXXXX)" && {{python}} -m venv .venv && export VIRTUAL_ENV="$PWD/.venv" PATH="$PWD/.venv/bin:$PATH"
   hidden: true
 - title: Install the CLI
   say: The Clue2App CLI is on PyPI. Here it goes into a fresh virtualenv; pipx install clue2app-cli works too.
