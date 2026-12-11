@@ -58,7 +58,7 @@ steps:
   expect_output: Success
   highlight:
   - Success
-- run: c2a build logs {{app}} -n 12
+- run: c2a build logs {{app}} -n 2
   expect_output: Build successful
   highlight:
   - Build successful

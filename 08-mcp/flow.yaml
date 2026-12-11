@@ -42,7 +42,7 @@ steps:
   - restart Claude Code to activate
   recorded_output: |
     ╭───────────────────────────────────── Support MCP installed ──────────────────────────────────────╮
-    │ Installed `clue2app-support` in {{claude_home}}/.claude/settings.json                          │
+    │ Installed `clue2app-support` in ~/.claude/settings.json                                          │
     │ Token fingerprint: c2a-support-REPL…                                                             │
     │                                                                                                  │
     │ Next step: restart Claude Code to activate.                                                      │
@@ -57,7 +57,7 @@ steps:
     ┏━━━━━━━━━━━━━━━━━━┳━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
     ┃ Name             ┃ Scope ┃ Command      ┃ Token ┃ Source                                  ┃
     ┡━━━━━━━━━━━━━━━━━━╇━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
-    │ clue2app-support │ user  │ clue2app-mcp │  yes  │ {{claude_home}}/.claude/settings.json │
+    │ clue2app-support │ user  │ clue2app-mcp │  yes  │ ~/.claude/settings.json                 │
     └──────────────────┴───────┴──────────────┴───────┴─────────────────────────────────────────┘
 - say: This is what c2a wrote. The token is masked here; in the file it's the real value.
   run: sed -E 's/(c2a-support-)[A-Za-z0-9_-]+/\1****/' "$HOME/.claude/settings.json"
@@ -72,7 +72,7 @@ steps:
             "support"
           ],
           "env": {
-            "C2A_SUPPORT_TOKEN": "<redacted>"
+            "C2A_SUPPORT_TOKEN": "c2a-support-****"
           }
         }
       }
@@ -84,5 +84,5 @@ steps:
   run: c2a mcp uninstall support --scope {{scope}} --yes
   expect_output: Removed `clue2app-support`
   recorded_output: |
-    Removed `clue2app-support` from {{claude_home}}/.claude/settings.json. Restart Claude Code to
+    Removed `clue2app-support` from ~/.claude/settings.json. Restart Claude Code to
     deactivate.

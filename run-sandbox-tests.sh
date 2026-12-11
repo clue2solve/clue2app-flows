@@ -48,7 +48,8 @@ fi
 
 prev_project="$(c2a status 2>/dev/null | sed -n 's/^Active Project: \(.*\) (.*)$/\1/p')"
 c2a project use "$project" >/dev/null
-c2a status | grep -qF "Active Project: $project (" || { echo "could not select project '$project'"; exit 2; }
+status_out="$(c2a status 2>&1)"
+grep -qF "Active Project: $project (" <<<"$status_out" || { echo "could not select project '$project'"; exit 2; }
 
 s="$suffix"; [ $alt = 1 ] && s="alt$suffix"
 vars() {  # per-flow -v arguments

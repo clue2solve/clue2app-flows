@@ -49,7 +49,8 @@ SCRUB: List[Tuple[str, str]] = [
     (r"(?i)(password|passwd|pwd|secret|token|api[_-]?key)(\"?\s*[:=]\s*\"?)(?!<)(?![^\s\"',}]*\*\*\*\*)[^\s\"',}]+", r"\1\2<redacted>"),
     (r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", "<email>"),
     (r"(?<![\d.])\d{12}(?![\d.])", "<aws-account>"),
-    (r"\b\d{13}(?=-)", "<account-id>"),  # account-id prefix on k8s object names
+    (r"\b\d{13}(?=-)", "<account-id>"),
+    (r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b", "<id>"),  # account-id prefix on k8s object names
     # Internal platform hostnames. The app's own public URL (<x>.apps.clue2.app with no
     # further platform label in front) is allowed; control-plane hosts are not.
     (r"\b[a-z0-9.-]+\.control\.apps\.clue2\.app\b", "<platform-host>"),
@@ -85,8 +86,37 @@ def scrub(text: str, placeholders: Dict[str, str]) -> str:
     # Live values -> {{var}}, longest first so 'app-2' beats 'app'.
     for value, name in sorted(placeholders.items(), key=lambda kv: -len(kv[0])):
         text = text.replace(value, "{{" + name + "}}")
-    for pat, rep in SCRUB:
-        text = re.sub(pat, rep, text)
+    lines = []
+    for line in text.split("\n"):
+        boxed = any(c in line for c in "│┃║")
+        for pat, rep in SCRUB:
+            if not boxed:
+                line = re.sub(pat, rep, line)
+                continue
+            # Inside a table/panel row keep each cell's width so the borders still line up:
+            # pad (or trim trailing spaces of) the cell the replacement landed in.
+            pos = 0
+            while True:
+                m = re.compile(pat).search(line, pos)
+                if not m:
+                    break
+                new = m.expand(rep)
+                if m.group(0) == new or m.end() == m.start():
+                    pos = m.end() + 1
+                    continue
+                diff = len(m.group(0)) - len(new)
+                rest = line[m.end():]
+                cut = min([i for i in (rest.find(c) for c in "│┃║") if i >= 0], default=len(rest))
+                cell, tail = rest[:cut], rest[cut:]
+                if diff > 0:
+                    cell = cell + " " * diff
+                elif diff < 0:
+                    trail = len(cell) - len(cell.rstrip(" "))
+                    cell = cell[: len(cell) - min(-diff, max(0, trail - 1))]
+                line = line[:m.start()] + new + cell + tail
+                pos = m.start() + len(new)
+        lines.append(line)
+    text = "\n".join(lines)
     # Trailing spaces from Rich tables make noisy YAML.
     return "\n".join(line.rstrip() for line in text.split("\n")).strip("\n") + "\n"
 
