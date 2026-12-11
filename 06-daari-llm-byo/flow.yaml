@@ -1,0 +1,51 @@
+# Flow 06 (PLANNED): use your own LLM provider key through Daari.
+#
+#   watch:     showrun play flow.yaml        (every step is a preview: execute: false)
+#
+# Not supported yet. Today `c2a llm create <name>` takes only a name: the platform supplies the provider
+# credentials and you can't bring your own key through the gateway. This file is the template for when it
+# ships; every command below is a proposal, and none of them runs.
+#
+# What works today instead (no gateway, so no per-project usage view or platform policies): store your
+# provider's key as a Daari secret and bind it, as in the last section. It uses commands that exist now.
+
+title: Use your own LLM provider key (planned)
+settings:
+  prompt: '[bold green]you@laptop[/] [bold blue]~/my-app[/] [bold]$[/] '
+  typing_speed: 0.03
+  jitter: 0.4
+vars:
+  project: showrun-demo
+  app: llm-chat
+  instance: my-openai
+  provider: openai
+  provider_base_url: https://api.openai.com/v1
+  key_secret: my-openai-key
+steps:
+- title: Not available yet
+  say: Bringing your own provider key through Daari LLM Gateway is planned. These steps show the intended flow; nothing here runs.
+- title: Planned — create an instance with your key
+  say: The key would come from your shell, never the command line, and be stored only in the project.
+  run: c2a llm create {{instance}} --provider {{provider}} --api-key-env OPENAI_API_KEY
+  execute: false
+  output: |
+    (planned command — not in CLI 0.4.2)
+    ✓ created LLM instance '{{instance}}' using your {{provider}} key
+      bind to an app: c2a llm bind <app-name> <binding>
+- run: c2a llm bind {{app}} <binding>
+  execute: false
+  output: |
+    ✓ bound <binding> to {{app}}
+- title: Works today — bind your key directly
+  say: Until then, store your key and the provider's endpoint as a Daari secret and bind it. The app talks to the provider directly, without the gateway's usage view.
+  run: |-
+    c2a daari secrets create {{key_secret}} \
+      --from-literal OPENAI_API_KEY="$OPENAI_API_KEY" --from-literal OPENAI_BASE_URL={{provider_base_url}}
+  execute: false
+  output: |
+    ✓ created Daari Secret {{key_secret}} (<secret-name>)
+      keys: OPENAI_API_KEY, OPENAI_BASE_URL
+- run: c2a daari secrets bind {{app}} <secret-name>
+  execute: false
+  output: |
+    ✓ bound <secret-name> to {{app}}

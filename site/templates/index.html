@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}c2a CLI flows{% endblock %}
+{% block main %}
+<section class="hero">
+  <p class="eyebrow">c2a CLI flows</p>
+  <h1>Do real work with the c2a CLI, one flow at a time.</h1>
+  <p class="lede">Copy the exact commands, run each flow guided in your own terminal, watch a recorded run, or download it as a template with your own names filled in.</p>
+</section>
+
+{% if total %}
+<nav class="filters" aria-label="Filter flows">
+  <div class="filter-group" role="group" aria-labelledby="f-status">
+    <span class="filter-label" id="f-status">Status</span>
+    <a class="pill" href="{{ '/?area=' ~ area if area else '/' }}"{% if not status %} aria-current="true"{% endif %}>All</a>
+    {% for s in statuses %}
+    <a class="pill" href="/?status={{ s }}{% if area %}&amp;area={{ area }}{% endif %}"{% if status == s %} aria-current="true"{% endif %}>{{ status_labels[s] }} <span class="pill-count">{{ counts[s] }}</span></a>
+    {% endfor %}
+  </div>
+  {% if areas|length > 1 %}
+  <div class="filter-group" role="group" aria-labelledby="f-area">
+    <span class="filter-label" id="f-area">Area</span>
+    <a class="pill" href="{{ '/?status=' ~ status if status else '/' }}"{% if not area %} aria-current="true"{% endif %}>All</a>
+    {% for slug, name in areas %}
+    <a class="pill" href="/?area={{ slug }}{% if status %}&amp;status={{ status }}{% endif %}"{% if area == slug %} aria-current="true"{% endif %}>{{ name }}</a>
+    {% endfor %}
+  </div>
+  {% endif %}
+</nav>
+{% endif %}
+
+{% if flows %}
+<ul class="grid" aria-label="Flows">
+  {% for f in flows %}
+  <li class="card-item">
+    <a class="card{% if not f.available %} card-off{% endif %}" href="/flows/{{ f.id }}">
+      <span class="card-top">
+        <span class="card-area">{{ f.area if f.available else 'Flow' }}</span>
+        <span class="chip chip-{{ f.display_status }}">{{ status_labels[f.display_status] }}</span>
+      </span>
+      {% if f.available %}
+      <span class="card-title">{{ f.label }}</span>
+      <span class="card-outcome">{{ f.outcome }}</span>
+      <span class="card-meta">
+        <span>{{ f.command_count }} command{{ '' if f.command_count == 1 else 's' }}</span>
+        <span aria-hidden="true">·</span>
+        <span>{{ 'Replay' if f.cast else 'No replay yet' }}</span>
+        <span class="card-go" aria-hidden="true">→</span>
+      </span>
+      {% else %}
+      <span class="card-title mono">{{ f.id }}</span>
+      <span class="card-outcome">This flow is held back until it passes the publishing checks.</span>
+      {% endif %}
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+{% elif total %}
+<div class="empty">
+  <p class="empty-title">No flows match these filters</p>
+  <p>Try another status or area.</p>
+  <a class="btn btn-primary" href="/">Show all flows</a>
+</div>
+{% else %}
+<div class="empty">
+  <p class="empty-title">No flows published yet</p>
+  <p>The first flows are on their way. In the meantime, the CLI quick start walks you through your first deploy.</p>
+  <a class="btn btn-primary" href="https://clue2app.ai/docs/cli-quickstart">Open the CLI quick start</a>
+</div>
+{% endif %}
+
+<section class="howto" aria-labelledby="howto-title">
+  <h2 id="howto-title">Make it your own</h2>
+  <p>Every flow page starts with a <strong>Use this flow for your app</strong> panel. Type your project, app and repo once, and the whole page follows along. Then pick how you want to use it:</p>
+  <ol class="howto-list">
+    <li><span class="howto-n" aria-hidden="true">1</span><div><strong>Read the commands.</strong> The <em>CLI commands</em> tab lists each step with the exact command, ready to copy, and the output to expect. You only need <code>c2a</code>.</div></li>
+    <li><span class="howto-n" aria-hidden="true">2</span><div><strong>Run it guided.</strong> The <em>Run with showrun</em> tab gives you one command that walks you through the flow in your own terminal: it types each command, runs it when you press Enter, and checks the result.</div></li>
+    <li><span class="howto-n" aria-hidden="true">3</span><div><strong>Download it as a template.</strong> <em>Download your flow</em> saves the flow file with your values filled in. Keep it next to your app, rerun it after changes, or rehearse it unattended in CI with <code>showrun check</code>.</div></li>
+  </ol>
+  <p class="muted">Your values stay in your browser. Nothing you type on these pages is sent anywhere.</p>
+</section>
+{% endblock %}

@@ -1,0 +1,88 @@
+# showrun flow 08 — Connect Claude Code to Clue2App support tools (c2a mcp)
+#
+#   docs:      showrun render flow.yaml --offline -o casts/08-mcp.cast --width 100 --height 28
+#   template:  showrun play flow.yaml -v support_token=<your c2a-support- token> -v claude_home=$HOME
+#   test:      showrun check flow.yaml
+#
+# By default this flow writes to a throwaway HOME (/tmp/c2a-mcp-demo) so it never touches a
+# real Claude Code config. Pass -v claude_home=$HOME to install for real.
+# The default token is a placeholder: mint a real one in the console (Access -> Support MCP).
+
+title: Connect Claude Code to Clue2App support tools
+settings:
+  prompt: '[bold green]you@laptop[/] [bold blue]~/my-app[/] [bold]$[/] '
+  typing_speed: 0.03
+  jitter: 0.4
+  timeout: 60
+vars:
+  support_token: c2a-support-REPLACE-ME
+  scope: user
+  claude_home: /tmp/c2a-mcp-demo
+setup:
+- case "{{claude_home}}" in /tmp/c2a-mcp-*) rm -rf "{{claude_home}}";; esac; mkdir -p "{{claude_home}}"
+cleanup:
+- case "{{claude_home}}" in /tmp/c2a-mcp-*) rm -rf "{{claude_home}}";; esac
+steps:
+- run: export HOME="{{claude_home}}"
+  hidden: true
+- title: Before you start
+  say: 'Claude Code starts the support tools with the clue2app-mcp command, so install it once: pipx install clue2app-mcp (or uv tool install clue2app-mcp).'
+- title: What's installed today
+  say: c2a mcp manages the Clue2App entries in your Claude Code settings. Nothing is installed yet.
+  run: c2a mcp list
+  expect_output: No Clue2App MCP entries found
+  recorded_output: |
+    No Clue2App MCP entries found. Install one with `c2a mcp install support`.
+- title: Register the support tools
+  say: The token comes from the console (Access, then Support MCP). It goes into the entry's env block and is never echoed.
+  run: c2a mcp install support --token "{{support_token}}" --scope {{scope}} --yes
+  expect_output: Support MCP installed
+  highlight:
+  - Support MCP installed
+  - restart Claude Code to activate
+  recorded_output: |
+    ╭───────────────────────────────────── Support MCP installed ──────────────────────────────────────╮
+    │ Installed `clue2app-support` in ~/.claude/settings.json                                          │
+    │ Token fingerprint: c2a-support-REPL…                                                             │
+    │                                                                                                  │
+    │ Next step: restart Claude Code to activate.                                                      │
+    ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+- title: Check the entry
+  run: c2a mcp list --scope {{scope}}
+  expect_output: clue2app-support
+  highlight:
+  - clue2app-support
+  recorded_output: |2
+                                        Clue2App MCP entries
+    ┏━━━━━━━━━━━━━━━━━━┳━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+    ┃ Name             ┃ Scope ┃ Command      ┃ Token ┃ Source                                  ┃
+    ┡━━━━━━━━━━━━━━━━━━╇━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+    │ clue2app-support │ user  │ clue2app-mcp │  yes  │ ~/.claude/settings.json                 │
+    └──────────────────┴───────┴──────────────┴───────┴─────────────────────────────────────────┘
+- say: This is what c2a wrote. The token is masked here; in the file it's the real value.
+  run: sed -E 's/(c2a-support-)[A-Za-z0-9_-]+/\1****/' "$HOME/.claude/settings.json"
+  expect_output: '"command": "clue2app-mcp"'
+  recorded_output: |
+    {
+      "mcpServers": {
+        "clue2app-support": {
+          "command": "clue2app-mcp",
+          "args": [
+            "--toolset",
+            "support"
+          ],
+          "env": {
+            "C2A_SUPPORT_TOKEN": "c2a-support-****"
+          }
+        }
+      }
+    }
+- say: Restart Claude Code, and ask it things like "why did my last build fail?" The support tools are read-only and scoped to your projects.
+- title: Remove it (optional)
+  say: Uninstall removes only the clue2app-support entry and keeps every other MCP server you have.
+  notes: Press s to skip this step if you want to keep the entry.
+  run: c2a mcp uninstall support --scope {{scope}} --yes
+  expect_output: Removed `clue2app-support`
+  recorded_output: |
+    Removed `clue2app-support` from ~/.claude/settings.json. Restart Claude Code to
+    deactivate.

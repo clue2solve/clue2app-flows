@@ -1,0 +1,482 @@
+{
+  "flows": [
+    {
+      "id": "01-first-deploy",
+      "flow": "01-first-deploy/flow.yaml",
+      "cast": "01-first-deploy/casts/01-first-deploy.cast",
+      "title": "Sign in and deploy your first app",
+      "outcome": "Install the CLI, sign in, and get a public HTTPS URL for an app straight from a Git repo.",
+      "status": "recorded",
+      "recorded_at": "2026-12-07",
+      "cli_version": "0.4.2",
+      "showrun_version": "0.1.0",
+      "showcase": false,
+      "vars": [
+        {
+          "name": "project",
+          "description": "Project to deploy into",
+          "example": "my-project",
+          "required": true
+        },
+        {
+          "name": "app",
+          "description": "Name for the new app; it becomes part of the app's URL",
+          "example": "hello-web",
+          "required": false
+        },
+        {
+          "name": "repo",
+          "description": "Public Git repository to deploy",
+          "example": "https://github.com/you/your-app",
+          "required": true
+        },
+        {
+          "name": "branch",
+          "description": "Branch to build",
+          "example": "main",
+          "required": false
+        },
+        {
+          "name": "health_path",
+          "description": "Path the flow calls to check the app is up",
+          "example": "/health",
+          "required": false
+        },
+        {
+          "name": "health_expect",
+          "description": "Text (regex) the health check response should contain",
+          "example": "\"status\":\"ok\"",
+          "required": false
+        },
+        {
+          "name": "python",
+          "description": "Python used to make the virtualenv the CLI is installed into",
+          "example": "python3.12",
+          "required": false
+        },
+        {
+          "name": "keep",
+          "description": "yes keeps the app when the flow ends; no deletes it",
+          "example": "yes",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "02-day2-ops",
+      "flow": "02-day2-ops/flow.yaml",
+      "cast": "02-day2-ops/casts/02-day2-ops.cast",
+      "title": "Day-2 operations on a running app",
+      "outcome": "Read logs and builds, set config, restart and remove an app without leaving the terminal.",
+      "status": "recorded",
+      "recorded_at": null,
+      "cli_version": "0.4.2",
+      "showrun_version": "0.1.0",
+      "showcase": false,
+      "vars": [
+        {
+          "name": "project",
+          "description": "Project the app is in",
+          "example": "my-project",
+          "required": true
+        },
+        {
+          "name": "app",
+          "description": "The app to operate on",
+          "example": "hello-web",
+          "required": true
+        },
+        {
+          "name": "repo",
+          "description": "Repo for the starter app when create_app=yes",
+          "example": "https://github.com/you/your-app",
+          "required": false
+        },
+        {
+          "name": "branch",
+          "description": "Branch for the starter app",
+          "example": "main",
+          "required": false
+        },
+        {
+          "name": "health_path",
+          "description": "Path the flow calls to check the app is up",
+          "example": "/health",
+          "required": false
+        },
+        {
+          "name": "health_expect",
+          "description": "Text (regex) the health check response should contain",
+          "example": "\"status\":\"ok\"",
+          "required": false
+        },
+        {
+          "name": "env_key",
+          "description": "Environment variable name to set",
+          "example": "GREETING",
+          "required": false
+        },
+        {
+          "name": "env_value",
+          "description": "Value for that variable",
+          "example": "hello",
+          "required": false
+        },
+        {
+          "name": "create_app",
+          "description": "yes deploys a starter app first; no uses an app you already have",
+          "example": "no",
+          "required": false
+        },
+        {
+          "name": "keep",
+          "description": "yes keeps the app when the flow ends; no deletes it",
+          "example": "yes",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "03-private-repo",
+      "flow": "03-private-repo/flow.yaml",
+      "cast": "03-private-repo/casts/03-private-repo.cast",
+      "title": "Deploy from a private GitHub repo",
+      "outcome": "Deploy code from a private repository using a read-only token stored in your project.",
+      "status": "canned",
+      "recorded_at": null,
+      "cli_version": "0.4.2",
+      "showrun_version": "0.1.0",
+      "showcase": false,
+      "vars": [
+        {
+          "name": "project",
+          "description": "Project to deploy into",
+          "example": "my-project",
+          "required": true
+        },
+        {
+          "name": "app",
+          "description": "Name for the new app",
+          "example": "private-web",
+          "required": false
+        },
+        {
+          "name": "private_repo",
+          "description": "HTTPS URL of your private repository",
+          "example": "https://github.com/your-org/your-repo",
+          "required": true
+        },
+        {
+          "name": "branch",
+          "description": "Branch to build",
+          "example": "main",
+          "required": false
+        },
+        {
+          "name": "git_user",
+          "description": "GitHub user the token belongs to",
+          "example": "your-github-user",
+          "required": true
+        },
+        {
+          "name": "git_secret",
+          "description": "Name to store the token under in the project",
+          "example": "github-readonly",
+          "required": false
+        },
+        {
+          "name": "health_path",
+          "description": "Path the flow calls to check the app is up",
+          "example": "/health",
+          "required": false
+        },
+        {
+          "name": "keep",
+          "description": "yes keeps the app and secret when the flow ends; no deletes them",
+          "example": "yes",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "04-daari-llm",
+      "flow": "04-daari-llm/flow.yaml",
+      "cast": "04-daari-llm/casts/04-daari-llm.cast",
+      "title": "Give an app an LLM with Daari",
+      "outcome": "Give an app an OpenAI-compatible LLM endpoint and key without bringing a provider key of your own.",
+      "status": "recorded",
+      "recorded_at": null,
+      "cli_version": "0.4.2",
+      "showrun_version": "0.1.0",
+      "showcase": false,
+      "vars": [
+        {
+          "name": "project",
+          "description": "Project to work in",
+          "example": "my-project",
+          "required": true
+        },
+        {
+          "name": "app",
+          "description": "Name for the chat app",
+          "example": "llm-chat",
+          "required": false
+        },
+        {
+          "name": "instance",
+          "description": "Name of the LLM instance to create (or reuse) in the project",
+          "example": "my-llm",
+          "required": false
+        },
+        {
+          "name": "repo",
+          "description": "Repository of the app to deploy",
+          "example": "https://github.com/clue2solve/c2a-llm-sample-app",
+          "required": false
+        },
+        {
+          "name": "branch",
+          "description": "Branch to build",
+          "example": "main",
+          "required": false
+        },
+        {
+          "name": "prompt_text",
+          "description": "Question the flow sends to the app's chat endpoint",
+          "example": "What is a PaaS?",
+          "required": false
+        },
+        {
+          "name": "max_tokens",
+          "description": "Longest reply to ask the model for",
+          "example": "80",
+          "required": false
+        },
+        {
+          "name": "keep",
+          "description": "yes keeps the app when the flow ends; no deletes it",
+          "example": "yes",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "05-daari-postgres",
+      "flow": "05-daari-postgres/flow.yaml",
+      "cast": "05-daari-postgres/casts/05-daari-postgres.cast",
+      "title": "Connect an app to Postgres with Daari",
+      "outcome": "Connect an app to your Postgres database without putting credentials in code or config files.",
+      "status": "canned",
+      "recorded_at": null,
+      "cli_version": "0.4.2",
+      "showrun_version": "0.1.0",
+      "showcase": false,
+      "vars": [
+        {
+          "name": "project",
+          "description": "Project to work in",
+          "example": "my-project",
+          "required": true
+        },
+        {
+          "name": "app",
+          "description": "Name for the app",
+          "example": "pg-hello",
+          "required": false
+        },
+        {
+          "name": "db_secret",
+          "description": "Name to store the database connection details under",
+          "example": "app-db",
+          "required": false
+        },
+        {
+          "name": "repo",
+          "description": "Repository of the app to deploy",
+          "example": "https://github.com/clue2solve/pg-hello-py",
+          "required": false
+        },
+        {
+          "name": "branch",
+          "description": "Branch to build",
+          "example": "main",
+          "required": false
+        },
+        {
+          "name": "keep",
+          "description": "yes keeps the app and secret when the flow ends; no deletes them",
+          "example": "yes",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "06-daari-llm-byo",
+      "flow": "06-daari-llm-byo/flow.yaml",
+      "cast": "06-daari-llm-byo/casts/06-daari-llm-byo.cast",
+      "title": "Use your own LLM provider key (planned)",
+      "outcome": "Planned: route an app's LLM calls through Daari with your own provider key.",
+      "status": "planned",
+      "recorded_at": null,
+      "cli_version": "0.4.2",
+      "showrun_version": "0.1.0",
+      "showcase": false,
+      "vars": [
+        {
+          "name": "project",
+          "description": "Project to work in",
+          "example": "my-project",
+          "required": true
+        },
+        {
+          "name": "app",
+          "description": "App to give the LLM to",
+          "example": "llm-chat",
+          "required": true
+        },
+        {
+          "name": "instance",
+          "description": "Name for the LLM instance",
+          "example": "my-openai",
+          "required": false
+        },
+        {
+          "name": "provider",
+          "description": "LLM provider",
+          "example": "openai",
+          "required": false
+        },
+        {
+          "name": "provider_base_url",
+          "description": "Provider's OpenAI-compatible endpoint",
+          "example": "https://api.openai.com/v1",
+          "required": false
+        },
+        {
+          "name": "key_secret",
+          "description": "Name to store your key under",
+          "example": "my-openai-key",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "07-domains",
+      "flow": "07-domains/flow.yaml",
+      "cast": "07-domains/casts/07-domains.cast",
+      "title": "Give your app a friendly address",
+      "outcome": "Give an app a memorable HTTPS address with a certificate, and see how to bring your own domain.",
+      "status": "recorded",
+      "recorded_at": null,
+      "cli_version": "0.4.2",
+      "showrun_version": "0.1.0",
+      "showcase": false,
+      "vars": [
+        {
+          "name": "project",
+          "description": "Project the app is in",
+          "example": "my-project",
+          "required": true
+        },
+        {
+          "name": "app",
+          "description": "App to give the address to",
+          "example": "hello-web",
+          "required": true
+        },
+        {
+          "name": "label",
+          "description": "The name in front of the platform domain; must be unused",
+          "example": "my-shop",
+          "required": true
+        },
+        {
+          "name": "base_domain",
+          "description": "Platform domain to use (see c2a domain list)",
+          "example": "apps.clue2.app",
+          "required": false
+        },
+        {
+          "name": "repo",
+          "description": "Repo for the starter app when create_app=yes",
+          "example": "https://github.com/you/your-app",
+          "required": false
+        },
+        {
+          "name": "branch",
+          "description": "Branch for the starter app",
+          "example": "main",
+          "required": false
+        },
+        {
+          "name": "health_path",
+          "description": "Path the flow calls to check the app is up",
+          "example": "/health",
+          "required": false
+        },
+        {
+          "name": "health_expect",
+          "description": "Text (regex) the health check response should contain",
+          "example": "\"status\":\"ok\"",
+          "required": false
+        },
+        {
+          "name": "custom_domain",
+          "description": "Your own domain, for the preview steps",
+          "example": "example.com",
+          "required": false
+        },
+        {
+          "name": "custom_host",
+          "description": "Hostname under your domain, for the preview steps",
+          "example": "www.example.com",
+          "required": false
+        },
+        {
+          "name": "create_app",
+          "description": "yes deploys a starter app first; no uses an app you already have",
+          "example": "no",
+          "required": false
+        },
+        {
+          "name": "keep",
+          "description": "yes keeps the app and address when the flow ends; no removes them",
+          "example": "yes",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "08-mcp",
+      "flow": "08-mcp/flow.yaml",
+      "cast": "08-mcp/casts/08-mcp.cast",
+      "title": "Connect Claude Code to Clue2App support tools",
+      "outcome": "Let Claude Code look at your apps' builds and logs and help you fix a failed deploy.",
+      "status": "recorded",
+      "recorded_at": "2026-12-07",
+      "cli_version": "0.4.2",
+      "showrun_version": "0.1.0",
+      "showcase": false,
+      "vars": [
+        {
+          "name": "support_token",
+          "description": "Support token from the console (Access, then Support MCP)",
+          "example": "c2a-support-...",
+          "required": true
+        },
+        {
+          "name": "scope",
+          "description": "Which Claude Code settings file to change: user or local",
+          "example": "user",
+          "required": false
+        },
+        {
+          "name": "claude_home",
+          "description": "Home directory whose Claude Code config is changed; $HOME for real use",
+          "example": "$HOME",
+          "required": true
+        }
+      ]
+    }
+  ]
+}
