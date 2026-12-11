@@ -366,7 +366,7 @@
       "cast": "07-domains/casts/07-domains.cast",
       "title": "Give your app a friendly address",
       "outcome": "Give an app a memorable HTTPS address with a certificate, and see how to bring your own domain.",
-      "status": "recorded",
+      "status": "planned",
       "recorded_at": null,
       "cli_version": "0.4.2",
       "showrun_version": "0.1.0",
