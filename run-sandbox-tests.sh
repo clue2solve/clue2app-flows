@@ -2,12 +2,14 @@
 # Run every flow as an integration test against a sandbox project: `showrun check` per flow,
 # unique app names per run, cleanup inside each flow. Exit code 1 if any flow fails.
 #
-#   ./run-sandbox-tests.sh -p <sandbox-project> [-s <suffix>] [-a] [flow-id ...]
+#   ./run-sandbox-tests.sh -p <sandbox-project> [-s <suffix>] [-a] [-r <dir>] [flow-id ...]
 #
 #   -p  sandbox project (required; must already exist; never the platform's own project)
 #   -s  suffix for app names and domain labels (default: a timestamp)
 #   -a  "alternate" value set: different app/instance/label names, to prove the flows are fully
 #       parameterised (run once without -a and once with it)
+#   -r  also write machine-readable results to <dir> (long form --results <dir>): <flow>.xml (JUnit,
+#       one testcase per step), <flow>.json and run.json, scrubbed like recordings (tools/results.py)
 #   flow-id  run only these flows (e.g. 01-first-deploy 07-domains); default: all runnable flows
 #
 # Environment:
@@ -22,9 +24,16 @@
 set -uo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
-project="" suffix="$(date +%m%d%H%M%S)" alt=0
-while getopts "p:s:a" o; do
-  case $o in p) project=$OPTARG;; s) suffix=$OPTARG;; a) alt=1;; *) sed -n '2,22p' "$0"; exit 2;; esac
+project="" suffix="$(date +%m%d%H%M%S)" alt=0 results=""
+args=()
+while [ $# -gt 0 ]; do  # --results <dir> is the long form of -r
+  case $1 in --results) results=${2:-}; shift 2 || { echo "--results needs a directory"; exit 2; };;
+             --results=*) results=${1#--results=}; shift;;
+             *) args+=("$1"); shift;; esac
+done
+set -- ${args[@]+"${args[@]}"}
+while getopts "p:s:ar:" o; do
+  case $o in p) project=$OPTARG;; s) suffix=$OPTARG;; a) alt=1;; r) results=$OPTARG;; *) sed -n '2,24p' "$0"; exit 2;; esac
 done
 shift $((OPTIND - 1))
 [ -n "$project" ] || { echo "need -p <sandbox project>"; exit 2; }
@@ -39,6 +48,15 @@ bindir="${C2A_BIN_DIR:-}"
 command -v c2a >/dev/null || { echo "c2a not found"; exit 2; }
 command -v showrun >/dev/null || { echo "showrun not found (pip install 'showrun-cli>=0.2')"; exit 2; }
 showrun version | grep -Eq '^0\.(0|1)\.' && { echo "the flows need showrun 0.2 or newer"; exit 2; }
+if [ -n "$results" ]; then
+  # tools/results.py needs the Python that has showrun installed (pipx, venv or system).
+  srpy="${SHOWRUN_PYTHON:-$(sed -n '1s/^#! *//p' "$(command -v showrun)" | cut -d' ' -f1)}"
+  "${srpy:-python3}" -c 'import showrun' 2>/dev/null || srpy=python3
+  "$srpy" -c 'import showrun' 2>/dev/null || { echo "can't find the Python that has showrun (set SHOWRUN_PYTHON)"; exit 2; }
+  mkdir -p "$results" && results="$(cd "$results" && pwd)" || { echo "can't write to $results"; exit 2; }
+  rm -f "$results"/[0-9][0-9]-*.xml "$results"/[0-9][0-9]-*.json "$results"/run.json
+  started="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+fi
 
 if [ -n "${C2A_TOKEN:-}" ]; then
   export HOME="$(mktemp -d /tmp/c2a-flowtests-XXXXXX)"
@@ -75,12 +93,18 @@ runnable() {
 
 flows=("$@")
 [ ${#flows[@]} -eq 0 ] && flows=($(cd "$here" && ls -d [0-9][0-9]-*/ | tr -d /))
-fail=0; summary=()
+fail=0; summary=(); skips=()
 for f in "${flows[@]}"; do
-  if ! runnable "$f"; then summary+=("SKIP $f (needs inputs or planned)"); continue; fi
+  if ! runnable "$f"; then summary+=("SKIP $f (needs inputs or planned)"); skips+=(--skip "$f=needs inputs or planned"); continue; fi
   echo "=== $f  (project=$project suffix=$s)"
-  # shellcheck disable=SC2046
-  if showrun check -x "$here/$f/flow.yaml" -v project="$project" $(vars "$f"); then
+  if [ -n "$results" ]; then
+    # shellcheck disable=SC2046
+    run=("$srpy" "$here/tools/results.py" run "$here/$f/flow.yaml" --flow-id "$f" --out "$results" -x -v project="$project" $(vars "$f"))
+  else
+    # shellcheck disable=SC2046
+    run=(showrun check -x "$here/$f/flow.yaml" -v project="$project" $(vars "$f"))
+  fi
+  if "${run[@]}"; then
     summary+=("PASS $f")
   else
     summary+=("FAIL $f"); fail=1
@@ -89,4 +113,8 @@ done
 
 [ -n "$prev_project" ] && [ "$prev_project" != "$project" ] && c2a project use "$prev_project" >/dev/null 2>&1
 echo; printf '%s\n' "${summary[@]}"
+if [ -n "$results" ]; then
+  "$srpy" "$here/tools/results.py" summary --out "$results" --project "$project" --suffix "$s" \
+    --started "$started" ${skips[@]+"${skips[@]}"} && echo "results: $results/run.json and one .xml per flow"
+fi
 exit $fail

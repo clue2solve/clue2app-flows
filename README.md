@@ -48,7 +48,16 @@ because the sandbox lacks the inputs (a private repo, a database); *planned*, th
 ./run-sandbox-tests.sh -p <sandbox-project>        # all runnable flows, unique names per run
 ./run-sandbox-tests.sh -p <sandbox-project> -a     # same, with a second set of names
 ./run-sandbox-tests.sh -p <sandbox-project> 07-domains
+./run-sandbox-tests.sh -p <sandbox-project> --results out/   # also write out/<flow>.xml and out/run.json
 ```
+
+With `--results <dir>` (or `-r <dir>`) each flow also produces a JUnit file (`<flow>.xml`: one test suite
+per flow, one test case per step, hidden steps and setup under `<flow>.setup`) and the run produces
+`run.json` with the run's metadata (CLI and showrun versions, project, times, runner host, each flow
+file's git SHA) and, for every step, its command, exit code, duration, expected output and the last 40
+lines of output. All text is scrubbed: the flow's own `redact` rules, every `-v` value but the
+project's name and every secret environment value (shown as `{{name}}`), private keys and bearer
+tokens, then the same rules as recordings; `tools/scrub-check.sh` passes on the results. `tools/results.py` does the work; run `python -m pytest tests` to test it.
 
 The runner refuses to run against the platform's own project, selects the sandbox project and verifies it
 before anything else, and switches your CLI back to the project you had selected when it ends. Flows that
@@ -70,6 +79,8 @@ flows.json           index for the docs site (tools/manifest.py)
 run-sandbox-tests.sh
 tools/capture.py     run a flow live once and save scrubbed output as recorded_output
 tools/manifest.py    write flows.json and the per-flow READMEs
+tools/results.py     JUnit and run.json results for run-sandbox-tests.sh --results
+tools/scrub-check.sh publication gate: run before every push
 ```
 
 ## Re-recording a flow
