@@ -28,6 +28,10 @@ while getopts "p:s:a" o; do
 done
 shift $((OPTIND - 1))
 [ -n "$project" ] || { echo "need -p <sandbox project>"; exit 2; }
+# The project and suffix are pasted into flow commands; quotes there don't stop
+# $(...) or backticks, so allow only plain names.
+case "$project" in *[!A-Za-z0-9\ _.-]*) echo "refusing project name '$project': use letters, digits, spaces and _ . - only"; exit 2;; esac
+case "$suffix" in ""|*[!A-Za-z0-9_.-]*) echo "refusing suffix '$suffix': use letters, digits and _ . - only"; exit 2;; esac
 case "$(echo "$project" | tr '[:upper:]' '[:lower:]')" in
   control|default|kube-system) echo "refusing to run against platform project '$project'"; exit 2;;
 esac
