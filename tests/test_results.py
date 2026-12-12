@@ -55,10 +55,10 @@ def test_run_and_summary(tmp_path):
     assert suite.get("tests") == "5" and suite.get("failures") == "1" and suite.get("skipped") == "1"
     cases = {c.get("name"): c for c in suite.iter("testcase")}
     assert cases["01 Greet"].find("failure") is None
-    assert "hello run42" in cases["01 Greet"].find("system-out").text  # this run's values in the body
+    assert "hello {{name}}" in cases["01 Greet"].find("system-out").text  # -v values masked
     # the name uses the flow's default vars, so it stays the same from run to run
     hidden = cases["02 test -n \"world\""]
-    assert hidden.get("classname") == "99-local.setup" and 'test -n "run42"' in hidden.find("system-out").text
+    assert hidden.get("classname") == "99-local.setup" and 'test -n "{{name}}"' in hidden.find("system-out").text
     fail = cases["03 Leaky"].find("failure")
     assert fail is not None and "exit 1" in fail.get("message")
     assert "ghp_" not in fail.text and "<github-token>" in fail.text and "@example.com" not in fail.text
@@ -81,3 +81,34 @@ def test_shell_exit_is_a_failed_step(tmp_path):
     assert results.main(["run", str(flow), "--flow-id", "98-dies", "--out", str(out)]) == 1
     steps = json.loads((out / "98-dies.json").read_text())["flow"]["steps"]
     assert [s["status"] for s in steps] == ["fail", "skip"]
+
+
+SECRETS = """
+title: secrets
+settings:
+  redact: ['hunter[0-9]+']
+vars: {repo: public/repo}
+steps:
+- title: Clone
+  run: echo cloning {{repo}} with $POSTGRES_PASSWORD and hunter42; false
+- title: Key
+  run: |
+    printf -- '-----BEGIN RSA PRIVATE KEY-----\\nAAAAsecretbody\\n-----END RSA PRIVATE KEY-----\\nAuthorization: Bearer opaqueTOKENvalue123\\n'; false
+"""
+
+
+def test_redact_rules_exact_values_and_keys(tmp_path, monkeypatch):
+    monkeypatch.setenv("POSTGRES_PASSWORD", "plainpw999")
+    flow = tmp_path / "flow.yaml"
+    flow.write_text(SECRETS)
+    out = tmp_path / "out"
+    results.main(["run", str(flow), "--flow-id", "97-secrets", "--out", str(out),
+                  "-v", "repo=acme/private-thing", "-v", "project=sandbox-p"])
+    text = (out / "97-secrets.xml").read_text() + (out / "97-secrets.json").read_text()
+    for leak in ("acme/private-thing", "plainpw999", "hunter42", "secretbody", "opaqueTOKENvalue123"):
+        assert leak not in text, leak
+    assert "{{repo}}" in text and "{{env:POSTGRES_PASSWORD}}" in text and "<private-key>" in text
+    data = json.loads((out / "97-secrets.json").read_text())
+    assert data["meta"]["project"] == "sandbox-p"          # the sandbox project stays readable
+    assert data["flow"]["vars"] == ["project", "repo"]       # names only
+    assert data["meta"]["runner_host"].startswith(("host-", "github-actions"))

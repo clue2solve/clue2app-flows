@@ -10,10 +10,12 @@ failing step with -x) and prints the same rehearsal table, then writes:
   <dir>/<flow>.json       the same per flow, merged into run.json by `results.py summary`
   <dir>/run.json          run metadata and every flow (written by the summary subcommand)
 
-Each step records: title, command (vars expanded), exit code, duration, expect_output, the
-problems found and the last 40 lines of output. Every text field is scrubbed with
-tools/capture.py's rules, then masked wherever tools/scrub-check.sh would still object, so the
-files are safe to publish.
+Each step records: title, command, exit code, duration, expect_output, the problems found and
+the last 40 lines of output. Every text field (the console table included) is scrubbed: the
+flow's own `settings.redact` rules, then each -v value (except the sandbox project's name) and
+each secret environment value (tokens, passwords, POSTGRES_*, C2A_FLOW_*) replaced by {{name}},
+then private keys and bearer tokens, then tools/capture.py's rules, and last anything
+tools/scrub-check.sh would still object to. Test case names come from the flow's default vars.
 
   python tools/results.py run <flow.yaml> --flow-id 01-first-deploy --out out/ [-x] [-v k=v ...]
   python tools/results.py summary --out out/ --project <p> --started <iso> [--skip id=reason ...]
@@ -26,6 +28,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import socket
 import subprocess
@@ -42,7 +45,7 @@ from capture import scrub  # noqa: E402  (same rules as recordings)
 
 import showrun  # noqa: E402
 from showrun.check import CheckResult, report  # noqa: E402
-from showrun.engine import keep_requested, run_step, strip_ansi, unmet_requirements  # noqa: E402
+from showrun.engine import keep_requested, redact, run_step, strip_ansi, unmet_requirements  # noqa: E402
 from showrun.model import DemoError, load_demo  # noqa: E402
 from showrun.shell import Shell, ShellError  # noqa: E402
 from rich.console import Console  # noqa: E402
@@ -72,19 +75,58 @@ GATE = [
 _GATE = [re.compile(p) for p in GATE]
 
 
+# Rules neither capture.py nor scrub-check has.
+EXTRA = [
+    (re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----.*?(-----END [A-Z0-9 ]*PRIVATE KEY-----|\Z)", re.S),
+     "<private-key>"),
+    (re.compile(r"(?i)\b(bearer\s+)[A-Za-z0-9._~+/=-]{8,}"), r"\1<redacted>"),
+]
+
+# Environment variables whose values are always masked by exact match: the run's credentials
+# and the inputs of 03/05 (a private repo, a database), whatever their shape.
+SECRET_ENV = re.compile(r"TOKEN|PASSWORD|PASSWD|SECRET|_KEY$|^POSTGRES_|^C2A_FLOW_")
+MIN_EXACT = 5
+
+# Set by set_context() for the flow being run.
+_CTX: Dict = {"settings": None, "exact": {}}
+
+
+def set_context(settings=None, overrides: Optional[Dict[str, str]] = None) -> None:
+    """Exact values to mask: every -v value except the sandbox project's name (shown as run
+    metadata), and the secret environment values. Each becomes {{name}}."""
+    exact: Dict[str, str] = {}
+    for name, value in os.environ.items():
+        if SECRET_ENV.search(name) and value and len(value) >= MIN_EXACT:
+            exact[value] = "env:" + name
+    for name, value in (overrides or {}).items():
+        if name != "project" and value and len(value) >= MIN_EXACT:
+            exact.setdefault(value, name)
+    _CTX["settings"], _CTX["exact"] = settings, exact
+
+
 def clean(text: Optional[str]) -> str:
-    """Scrub text for publication: capture.py's rules, then mask whatever scrub-check flags."""
+    """Scrub text for publication: the flow's own `settings.redact` rules (as `showrun check`
+    applies them), exact var and secret values, private keys and bearer tokens, capture.py's
+    rules, and last whatever scrub-check.sh would still flag."""
     if not text:
         return ""
-    out = scrub(text, {}).rstrip("\n")
+    out = str(text)
+    if _CTX["settings"] is not None:
+        out = redact(out, _CTX["settings"])
+    for value, name in sorted(_CTX["exact"].items(), key=lambda kv: -len(kv[0])):
+        out = out.replace(value, "{{" + name + "}}")
+    for pat, rep in EXTRA:
+        out = pat.sub(rep, out)
+    out = scrub(out, {}).rstrip("\n")
     for pat in _GATE:
         out = pat.sub("<scrubbed>", out)
     return out
 
 
 def tail(output: str, n: int = TAIL_LINES) -> str:
-    lines = strip_ansi(output or "").replace("\r\n", "\n").replace("\r", "").splitlines()
-    return clean("\n".join(lines[-n:]))
+    """The last *n* lines, scrubbed as a whole first so a multi-line secret is caught."""
+    text = strip_ansi(output or "").replace("\r\n", "\n").replace("\r", "")
+    return "\n".join(clean(text).splitlines()[-n:])
 
 
 def now() -> str:
@@ -126,7 +168,7 @@ def step_record(kind: str, n: int, title: str, command: str, status: str, *, exi
         "status": status,                 # pass | fail | skip
         "exit_code": exit_code,
         "expect_exit": expect_exit,
-        "expect_output": expect_output,
+        "expect_output": clean(expect_output) or None,
         "attempts": attempts,
         "duration": round(duration, 3),
         "problems": [clean(p) for p in (problems or [])],
@@ -143,7 +185,9 @@ def run_flow(flow: Path, flow_id: str, overrides: Dict[str, str], stop_on_fail: 
     }
     try:
         demo = load_demo(flow, overrides)
+        set_context(demo.settings, overrides)
     except DemoError as e:
+        set_context(None, overrides)
         rec["steps"].append(step_record("requires", 0, "load flow", "", "fail", problems=[str(e)]))
         return finish(rec, t0)
     rec["title"] = clean(demo.title or flow_id)
@@ -312,12 +356,20 @@ def write_xml(el: ET.Element, path: Path) -> None:
     path.write_text('<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(el, encoding="unicode") + "\n")
 
 
+def runner_host() -> str:
+    """Not the raw host name, which is often a personal machine's: GitHub Actions runs say so,
+    anything else is a short hash of the name (enough to tell runners apart)."""
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        return "github-actions"
+    return "host-" + hashlib.sha256(socket.gethostname().encode()).hexdigest()[:10]
+
+
 def run_meta(project: str) -> Dict:
     return {
         "project": clean(project),
         "c2a_version": tool_version(["c2a", "--version"]),
         "showrun_version": showrun.__version__,
-        "runner_host": clean(socket.gethostname()),
+        "runner_host": runner_host(),
     }
 
 
@@ -326,9 +378,10 @@ def cmd_run(a) -> int:
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     overrides = dict(v.split("=", 1) for v in a.var)
+    set_context(None, overrides)
     meta = run_meta(overrides.get("project", ""))
     rec = run_flow(Path(a.flow), a.flow_id, overrides, a.fail_fast)
-    rec["vars"] = {k: clean(v) for k, v in overrides.items()}
+    rec["vars"] = sorted(overrides)  # names only; values are masked everywhere
     print_table(rec)
     (out / f"{a.flow_id}.json").write_text(json.dumps({"meta": meta, "flow": rec}, indent=2) + "\n")
     write_xml(junit_suite(rec, meta), out / f"{a.flow_id}.xml")
@@ -336,6 +389,7 @@ def cmd_run(a) -> int:
 
 
 def cmd_summary(a) -> int:
+    set_context(None, None)
     out = Path(a.out)
     flows, meta = [], run_meta(a.project)
     for p in sorted(out.glob("*.json")):

@@ -55,8 +55,9 @@ With `--results <dir>` (or `-r <dir>`) each flow also produces a JUnit file (`<f
 per flow, one test case per step, hidden steps and setup under `<flow>.setup`) and the run produces
 `run.json` with the run's metadata (CLI and showrun versions, project, times, runner host, each flow
 file's git SHA) and, for every step, its command, exit code, duration, expected output and the last 40
-lines of output. All text is scrubbed with the same rules as recordings, and `tools/scrub-check.sh`
-passes on the results. `tools/results.py` does the work; run `python -m pytest tests` to test it.
+lines of output. All text is scrubbed: the flow's own `redact` rules, every `-v` value but the
+project's name and every secret environment value (shown as `{{name}}`), private keys and bearer
+tokens, then the same rules as recordings; `tools/scrub-check.sh` passes on the results. `tools/results.py` does the work; run `python -m pytest tests` to test it.
 
 The runner refuses to run against the platform's own project, selects the sandbox project and verifies it
 before anything else, and switches your CLI back to the project you had selected when it ends. Flows that
