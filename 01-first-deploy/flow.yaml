@@ -16,7 +16,7 @@ vars:
   app: my-first-app
   repo: https://github.com/clue2solve/c2a-test-app
 cleanup:
-- c2a app delete {{app}} -p {{project}} --yes
+- c2a app delete {{app}} -p "{{project}}" --yes
 steps:
 - run: cd "$(mktemp -d)" && python3 -m venv .venv && . .venv/bin/activate
   hidden: true
@@ -49,7 +49,7 @@ steps:
 
 - title: Pick a project
   say: Apps live in projects.
-  run: c2a project use {{project}}
+  run: c2a project use "{{project}}"
   expect_output: Active project set to
   recorded_output: |
     Active project set to: {{project}} ({{project}})

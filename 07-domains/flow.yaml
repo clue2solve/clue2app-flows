@@ -19,13 +19,13 @@ vars:
   label: showrun-hello
   repo: https://github.com/clue2solve/c2a-test-app
 requires:
-- run: c2a project use {{project}}
+- run: c2a project use "{{project}}"
   message: can't select project {{project}}
 setup:
 - c2a app show {{app}} -f url | grep -q ^https || c2a app create {{app}} -g {{repo}}
 cleanup:
 - c2a domain unassign {{label}}.apps.clue2.app --yes
-- c2a app delete {{app}} -p {{project}} --yes
+- c2a app delete {{app}} -p "{{project}}" --yes
 steps:
 - title: The address you have now
   say: Every app gets a URL built from the app and project names.
