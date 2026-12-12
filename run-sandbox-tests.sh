@@ -5,7 +5,7 @@
 #   ./run-sandbox-tests.sh -p <sandbox-project> [-s <suffix>] [-a] [flow-id ...]
 #
 #   -p  sandbox project (required; must already exist; never the platform's own project)
-#   -s  suffix for app names and domain labels (default: a timestamp)
+#   -s  suffix for app names and domain labels (default: $C2A_RUN_ID, else a timestamp)
 #   -a  "alternate" value set: different app/instance/label names, to prove the flows are fully
 #       parameterised (run once without -a and once with it)
 #   flow-id  run only these flows (e.g. 01-first-deploy 07-domains); default: all runnable flows
@@ -16,18 +16,29 @@
 #   C2A_BIN_DIR      directory holding the c2a to test (default: ~/.local/bin if it has c2a)
 #   GITHUB_TOKEN + C2A_FLOW_PRIVATE_REPO + C2A_FLOW_GIT_USER   enable 03-private-repo
 #   POSTGRES_HOST/PORT/DB/USER/PASSWORD                         enable 05-daari-postgres
+#   C2A_RUN_ID       the run's id; used as the default suffix, so every app this run makes ends
+#                    in -<id> (the integration-tests entrypoint sets it)
+#
+# Nothing left behind: each flow deletes what it made in its cleanup steps. After the flows, the
+# runner lists the sandbox project's apps, deletes any with one of this run's exact app names, and
+# checks again. Anything still there is reported as "FAIL 99-cleanup (left: ...)" and fails the run.
 #
 # Safety: KUBECONFIG is pointed at /dev/null for the whole run. Some CLI 0.4.2 commands fall back to
 # kubectl (runtime env vars, project delete); with no kubeconfig they can't touch a cluster.
 set -uo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
-project="" suffix="$(date +%m%d%H%M%S)" alt=0
+project="" suffix="$(printf '%s' "${C2A_RUN_ID:-$(date +%m%d%H%M%S)}" | tr '[:upper:]' '[:lower:]')" alt=0
 while getopts "p:s:a" o; do
   case $o in p) project=$OPTARG;; s) suffix=$OPTARG;; a) alt=1;; *) sed -n '2,22p' "$0"; exit 2;; esac
 done
 shift $((OPTIND - 1))
 [ -n "$project" ] || { echo "need -p <sandbox project>"; exit 2; }
+# The project and suffix are pasted into flow commands; quotes there don't stop
+# $(...) or backticks, so allow only plain names.
+case "$project" in *[!A-Za-z0-9\ _.-]*) echo "refusing project name '$project': use letters, digits, spaces and _ . - only"; exit 2;; esac
+# The suffix ends up in app names and DNS labels: lowercase letters, digits and dashes only.
+case "$suffix" in ""|*[!a-z0-9-]*) echo "refusing suffix '$suffix': use lowercase letters, digits and - only"; exit 2;; esac
 case "$(echo "$project" | tr '[:upper:]' '[:lower:]')" in
   control|default|kube-system) echo "refusing to run against platform project '$project'"; exit 2;;
 esac
@@ -86,6 +97,47 @@ for f in "${flows[@]}"; do
     summary+=("FAIL $f"); fail=1
   fi
 done
+
+# ---- nothing left behind: delete any app this run made that is still there, then check again ----
+# Only the exact app names the flows above make (base-$s, bases from flow_vars), so a short
+# suffix such as "1" or "dev" can never match an app this run didn't make.
+run_app_names=()
+for b in first day2 priv chat pg dom; do run_app_names+=("$b-$s"); done
+run_apps() {  # which of this run's app names are in the active project; exit 3 if the list can't be read
+  local out
+  out="$(c2a apps list -f json 2>/dev/null)" || return 3
+  python3 -c '
+import json, sys
+want = set(sys.argv[1:])
+try:
+    data = json.JSONDecoder(strict=False).decode(sys.stdin.read())
+except ValueError:
+    sys.exit(3)
+rows = data if isinstance(data, list) else (data.get("apps") or data.get("items") or [])
+for r in rows:
+    n = str(r.get("name", "")) if isinstance(r, dict) else ""
+    if n in want:
+        print(n)
+' "${run_app_names[@]}" <<<"$out"
+}
+if left="$(run_apps)"; then
+  for a in $left; do
+    echo "=== cleanup: $a is still there after its flow; deleting"
+    c2a app delete "$a" -p "$project" --yes >/dev/null 2>&1 || true
+  done
+  [ -n "$left" ] && sleep 10
+  if left="$(run_apps)"; then
+    if [ -n "$left" ]; then
+      summary+=("FAIL 99-cleanup (left: $(echo $left))"); fail=1
+    else
+      summary+=("PASS 99-cleanup")
+    fi
+  else
+    summary+=("FAIL 99-cleanup (couldn't list apps to check)"); fail=1
+  fi
+else
+  summary+=("FAIL 99-cleanup (couldn't list apps to check)"); fail=1
+fi
 
 [ -n "$prev_project" ] && [ "$prev_project" != "$project" ] && c2a project use "$prev_project" >/dev/null 2>&1
 echo; printf '%s\n' "${summary[@]}"

@@ -17,12 +17,12 @@ vars:
   app: hello-day2
   repo: https://github.com/clue2solve/c2a-test-app
 requires:
-- run: c2a project use {{project}}
+- run: c2a project use "{{project}}"
   message: can't select project {{project}}
 setup:
 - c2a app show {{app}} -f url | grep -q ^https || c2a app create {{app}} -g {{repo}}
 cleanup:
-- c2a app delete {{app}} -p {{project}} --yes
+- c2a app delete {{app}} -p "{{project}}" --yes
 steps:
 - title: Is it up?
   run: c2a app show {{app}} -f url
