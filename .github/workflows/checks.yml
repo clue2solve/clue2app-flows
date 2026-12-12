@@ -1,0 +1,23 @@
+# Publication gate and unit tests on every pull request. No secrets, no network beyond PyPI.
+name: checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    container:
+      image: python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016  # python:3.12-slim
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Publication gate
+        run: bash tools/scrub-check.sh
+      - name: Install showrun and pytest
+        run: pip install --quiet "showrun-cli==0.2.0" "pytest==8.3.4"
+      - name: Unit tests
+        run: python -m pytest -q tests
