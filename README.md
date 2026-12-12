@@ -59,8 +59,8 @@ to direct cluster access.
 
 Nothing is left behind. Every app a run makes ends in the run's suffix (`-s`, else `$C2A_RUN_ID`,
 else a timestamp; lowercase letters, digits and dashes only), and each flow deletes what it made in its
-cleanup steps. After the flows, the runner lists the sandbox project's apps, deletes any that still end in
-the suffix, and checks again: anything still there is reported as `FAIL 99-cleanup (left: …)` and fails
+cleanup steps. After the flows, the runner lists the sandbox project's apps, deletes any that still carry
+one of this run's exact app names (such as `first-<suffix>`), and checks again: anything still there is reported as `FAIL 99-cleanup (left: …)` and fails
 the run, and so does a list that can't be read. Project names may hold only letters, digits, spaces and
 `_ . -`. CLI 0.4.2 has no `c2a llm delete`, so 04 reuses one LLM instance rather than making one per run.
 

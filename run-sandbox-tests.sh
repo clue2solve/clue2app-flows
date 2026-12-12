@@ -20,7 +20,7 @@
 #                    in -<id> (the integration-tests entrypoint sets it)
 #
 # Nothing left behind: each flow deletes what it made in its cleanup steps. After the flows, the
-# runner lists the sandbox project's apps, deletes any whose name ends in this run's suffix, and
+# runner lists the sandbox project's apps, deletes any with one of this run's exact app names, and
 # checks again. Anything still there is reported as "FAIL 99-cleanup (left: ...)" and fails the run.
 #
 # Safety: KUBECONFIG is pointed at /dev/null for the whole run. Some CLI 0.4.2 commands fall back to
@@ -99,12 +99,16 @@ for f in "${flows[@]}"; do
 done
 
 # ---- nothing left behind: delete any app this run made that is still there, then check again ----
-run_apps() {  # names of apps in the active project that end in -$s; exit 3 if the list can't be read
+# Only the exact app names the flows above make (base-$s, bases from flow_vars), so a short
+# suffix such as "1" or "dev" can never match an app this run didn't make.
+run_app_names=()
+for b in first day2 priv chat pg dom; do run_app_names+=("$b-$s"); done
+run_apps() {  # which of this run's app names are in the active project; exit 3 if the list can't be read
   local out
   out="$(c2a apps list -f json 2>/dev/null)" || return 3
   python3 -c '
 import json, sys
-s = sys.argv[1]
+want = set(sys.argv[1:])
 try:
     data = json.JSONDecoder(strict=False).decode(sys.stdin.read())
 except ValueError:
@@ -112,9 +116,9 @@ except ValueError:
 rows = data if isinstance(data, list) else (data.get("apps") or data.get("items") or [])
 for r in rows:
     n = str(r.get("name", "")) if isinstance(r, dict) else ""
-    if n.endswith("-" + s):
+    if n in want:
         print(n)
-' "$s" <<<"$out"
+' "${run_app_names[@]}" <<<"$out"
 }
 if left="$(run_apps)"; then
   for a in $left; do
