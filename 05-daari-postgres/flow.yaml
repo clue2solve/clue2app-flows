@@ -25,10 +25,10 @@ vars:
 requires:
 - env: [POSTGRES_HOST, POSTGRES_PORT, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD]
   message: export the POSTGRES_* connection variables first
-- run: c2a project use {{project}}
+- run: c2a project use "{{project}}"
   message: can't select project {{project}}
 cleanup:
-- c2a app delete {{app}} -p {{project}} --yes
+- c2a app delete {{app}} -p "{{project}}" --yes
 - c2a daari secrets delete "$DB_SECRET" --force --yes
 steps:
 - title: Store the connection details

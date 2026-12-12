@@ -23,10 +23,10 @@ vars:
 requires:
 - env: GITHUB_TOKEN
   message: export GITHUB_TOKEN (a read-only token for the repo) first
-- run: c2a project use {{project}}
+- run: c2a project use "{{project}}"
   message: can't select project {{project}}
 cleanup:
-- c2a app delete {{app}} -p {{project}} --yes
+- c2a app delete {{app}} -p "{{project}}" --yes
 - c2a secrets delete {{git_secret}} --force
 steps:
 - title: Make a read-only token

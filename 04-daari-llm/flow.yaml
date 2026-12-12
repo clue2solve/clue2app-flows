@@ -19,10 +19,10 @@ vars:
   instance: showrun-llm
   repo: https://github.com/clue2solve/c2a-llm-sample-app
 requires:
-- run: c2a project use {{project}}
+- run: c2a project use "{{project}}"
   message: can't select project {{project}}
 cleanup:
-- c2a app delete {{app}} -p {{project}} --yes
+- c2a app delete {{app}} -p "{{project}}" --yes
 steps:
 - title: Create an LLM for the project
   say: One command. The platform creates an OpenAI-compatible key and endpoint for this project.

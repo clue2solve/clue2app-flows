@@ -412,6 +412,24 @@ def cmd_summary(a) -> int:
     return 0
 
 
+def cmd_cleanup(a) -> int:
+    """Record the runner's end-of-run check (no app from this run left behind) as one more
+    flow, 99-cleanup, so it shows up in run.json and the JUnit files like any flow."""
+    set_context(None, None)
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    meta, t0 = run_meta(a.project), time.monotonic()
+    rec: Dict = {"id": "99-cleanup", "file": "", "file_commit": "", "file_blob": "",
+                 "started": now(), "title": "Nothing left behind", "cleanup": [],
+                 "steps": [step_record("verify", 1, "no app from this run is left in the project",
+                                       "c2a apps list", a.status,
+                                       problems=[a.detail] if a.detail else [])]}
+    finish(rec, t0)
+    (out / "99-cleanup.json").write_text(json.dumps({"meta": meta, "flow": rec}, indent=2) + "\n")
+    write_xml(junit_suite(rec, meta), out / "99-cleanup.xml")
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -421,6 +439,11 @@ def main(argv=None) -> int:
     r.add_argument("--out", required=True)
     r.add_argument("-x", "--fail-fast", action="store_true", help="stop at the first failing step")
     r.add_argument("-v", "--var", action="append", default=[], help="name=value (like showrun -v)")
+    c = sub.add_parser("cleanup", help="write <out>/99-cleanup.xml and .json for the end-of-run check")
+    c.add_argument("--out", required=True)
+    c.add_argument("--project", default="")
+    c.add_argument("--status", choices=("pass", "fail"), required=True)
+    c.add_argument("--detail", default="")
     s = sub.add_parser("summary", help="merge <out>/*.json into <out>/run.json")
     s.add_argument("--out", required=True)
     s.add_argument("--project", default="")
@@ -428,7 +451,7 @@ def main(argv=None) -> int:
     s.add_argument("--started", required=True)
     s.add_argument("--skip", action="append", default=[], help="flow-id=reason for flows not run")
     a = ap.parse_args(argv)
-    return cmd_run(a) if a.cmd == "run" else cmd_summary(a)
+    return {"run": cmd_run, "cleanup": cmd_cleanup, "summary": cmd_summary}[a.cmd](a)
 
 
 if __name__ == "__main__":

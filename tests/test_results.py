@@ -112,3 +112,18 @@ def test_redact_rules_exact_values_and_keys(tmp_path, monkeypatch):
     assert data["meta"]["project"] == "sandbox-p"          # the sandbox project stays readable
     assert data["flow"]["vars"] == ["project", "repo"]       # names only
     assert data["meta"]["runner_host"].startswith(("host-", "github-actions"))
+
+
+def test_cleanup_check_is_recorded_as_a_flow(tmp_path):
+    out = tmp_path / "out"
+    assert results.main(["cleanup", "--out", str(out), "--project", "p", "--status", "fail",
+                         "--detail", "left: first-r42"]) == 0
+    suite = ET.parse(out / "99-cleanup.xml").getroot()
+    assert suite.get("name") == "99-cleanup" and suite.get("failures") == "1"
+    [case] = suite.iter("testcase")
+    assert case.find("failure").get("message") == "left: first-r42"
+    results.main(["summary", "--out", str(out), "--project", "p", "--started", "2026-12-12T00:00:00Z"])
+    run = json.loads((out / "run.json").read_text())
+    assert run["run"]["status"] == "fail" and run["flows"][0]["id"] == "99-cleanup"
+    assert results.main(["cleanup", "--out", str(out), "--status", "pass"]) == 0
+    assert ET.parse(out / "99-cleanup.xml").getroot().get("failures") == "0"
