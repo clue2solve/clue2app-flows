@@ -19,8 +19,8 @@ setup:
 steps:
 - title: Greet
   run: echo hello {{name}}
-  expect_output: hello world
-- run: "true"
+  expect_output: ^hello 
+- run: test -n "{{name}}"
   hidden: true
 - title: Leaky
   run: |
@@ -49,13 +49,16 @@ def test_run_and_summary(tmp_path):
     flow = tmp_path / "flow.yaml"
     flow.write_text(FLOW)
     out = tmp_path / "out"
-    rc = results.main(["run", str(flow), "--flow-id", "99-local", "--out", str(out), "-x"])
+    rc = results.main(["run", str(flow), "--flow-id", "99-local", "--out", str(out), "-x", "-v", "name=run42"])
     assert rc == 1
     suite = ET.parse(out / "99-local.xml").getroot()
     assert suite.get("tests") == "5" and suite.get("failures") == "1" and suite.get("skipped") == "1"
     cases = {c.get("name"): c for c in suite.iter("testcase")}
     assert cases["01 Greet"].find("failure") is None
-    assert cases["02 true"].get("classname") == "99-local.setup"
+    assert "hello run42" in cases["01 Greet"].find("system-out").text  # this run's values in the body
+    # the name uses the flow's default vars, so it stays the same from run to run
+    hidden = cases["02 test -n \"world\""]
+    assert hidden.get("classname") == "99-local.setup" and 'test -n "run42"' in hidden.find("system-out").text
     fail = cases["03 Leaky"].find("failure")
     assert fail is not None and "exit 1" in fail.get("message")
     assert "ghp_" not in fail.text and "<github-token>" in fail.text and "@example.com" not in fail.text

@@ -147,6 +147,18 @@ def run_flow(flow: Path, flow_id: str, overrides: Dict[str, str], stop_on_fail: 
         rec["steps"].append(step_record("requires", 0, "load flow", "", "fail", problems=[str(e)]))
         return finish(rec, t0)
     rec["title"] = clean(demo.title or flow_id)
+    # Test case names come from the flow with its default vars, so a step's name stays the same
+    # from run to run (each run uses new app names); the command keeps this run's values.
+    try:
+        tmpl = load_demo(flow, {})
+    except DemoError:
+        tmpl = demo
+    if len(tmpl.steps) != len(demo.steps) or len(tmpl.setup) != len(demo.setup) \
+            or len(tmpl.verify) != len(demo.verify):
+        tmpl = demo
+
+    def first_line(cmd: str) -> str:
+        return cmd.strip().splitlines()[0] if cmd.strip() else cmd
     s = demo.settings
     stop_on_fail = stop_on_fail or s.stop_on_failure
     steps: List[Dict] = rec["steps"]
@@ -160,23 +172,24 @@ def run_flow(flow: Path, flow_id: str, overrides: Dict[str, str], stop_on_fail: 
                 steps.append(step_record("requires", 0, "requires", "", "fail",
                                          problems=[msg + " (nothing was run)"]))
             return finish(rec, t0)
-        for cmd in demo.setup:
+        for i, cmd in enumerate(demo.setup):
             r = sh.run(cmd, timeout=s.timeout)
-            steps.append(step_record("setup", 0, "setup: " + cmd.strip().splitlines()[0], cmd,
+            steps.append(step_record("setup", 0, "setup: " + first_line(tmpl.setup[i]), cmd,
                                      "pass" if r.exit_code == 0 else "fail", exit_code=r.exit_code,
                                      duration=r.duration, expect_exit=0, output=r.output,
                                      problems=[] if r.exit_code == 0 else [f"exit {r.exit_code}"]))
         stopped = False
         for n, step in enumerate(demo.steps, 1):
             kind = "hidden" if step.hidden else "step"
+            name = tmpl.steps[n - 1].label()
             if stopped:
                 if step.run or step.wait_for:
-                    steps.append(step_record(kind, n, step.label(), step.run or "", "skip",
+                    steps.append(step_record(kind, n, name, step.run or "", "skip",
                                              expect_output=step.expect_output,
                                              problems=["not run: an earlier step failed"]))
                 continue
             if step.run and not step.execute:
-                steps.append(step_record(kind, n, step.label(), step.run, "skip",
+                steps.append(step_record(kind, n, name, step.run, "skip",
                                          problems=["canned output (execute: false)"]))
                 continue
             if not step.run and not step.wait_for:
@@ -197,16 +210,16 @@ def run_flow(flow: Path, flow_id: str, overrides: Dict[str, str], stop_on_fail: 
             if step.wait_for and not sh.wait_for(step.wait_for, step.wait_timeout):
                 problems.append(f"wait_for failed: {step.wait_for}")
             cmd = step.run or ("wait_for: " + step.wait_for if step.wait_for else "")
-            steps.append(step_record(kind, n, step.label(), cmd, "fail" if problems else "pass",
+            steps.append(step_record(kind, n, name, cmd, "fail" if problems else "pass",
                                      exit_code=exit_code, duration=dur, expect_output=step.expect_output,
                                      expect_exit=step.expect_exit, problems=problems, output=output,
                                      attempts=attempts))
             if problems and stop_on_fail:
                 stopped = True
         if not stopped:
-            for v in demo.verify:
+            for v, vt in zip(demo.verify, tmpl.verify):
                 o = run_step(sh, v, s.timeout)
-                steps.append(step_record("verify", 0, "verify: " + v.label(), v.run or "",
+                steps.append(step_record("verify", 0, "verify: " + vt.label(), v.run or "",
                                          "fail" if o.problems else "pass", exit_code=o.result.exit_code,
                                          duration=o.result.duration, expect_output=v.expect_output,
                                          expect_exit=v.expect_exit, problems=o.problems,
