@@ -8,7 +8,7 @@ Status: **canned** (scripted preview: runnable, but the output shown was not cap
 |---|---|
 | Watch the recorded run | `showrun play flow.yaml --offline` (or [`casts/03-private-repo.cast`](casts/03-private-repo.cast)) |
 | Read it | [RUNBOOK.md](RUNBOOK.md) |
-| Do it for your app | `showrun play flow.yaml -v project=<project> -v private_repo=<private_repo> -v git_user=<git_user>` |
+| Do it for your app | `showrun play flow.yaml -v project=<project> -v repo=<repo> -v git_user=<git_user> --keep` |
 | Test it in a sandbox | `../run-sandbox-tests.sh -p <sandbox-project> 03-private-repo` |
 
 ## Notes
@@ -24,9 +24,6 @@ Any app works as the private repo's content; [01's sample](../01-first-deploy/ap
 |---|---|---|---|---|
 | `project` | Project to deploy into | `showrun-demo` | `my-project` | yes |
 | `app` | Name for the new app | `private-hello` | `private-web` | no |
-| `private_repo` | HTTPS URL of your private repository | `https://github.com/your-org/your-private-repo` | `https://github.com/your-org/your-repo` | yes |
-| `branch` | Branch to build | `main` | `main` | no |
+| `repo` | HTTPS URL of your private repository | `https://github.com/your-org/your-private-repo` | `https://github.com/your-org/your-repo` | yes |
 | `git_user` | GitHub user the token belongs to | `your-github-user` | `your-github-user` | yes |
 | `git_secret` | Name to store the token under in the project | `github-readonly` | `github-readonly` | no |
-| `health_path` | Path the flow calls to check the app is up | `/health` | `/health` | no |
-| `keep` | yes keeps the app and secret when the flow ends; no deletes them | `no` | `yes` | no |

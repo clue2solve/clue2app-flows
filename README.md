@@ -8,11 +8,11 @@ file, `flow.yaml`, and the same file is used three ways:
 - **Integration test:** `showrun check flow.yaml` runs every step unattended against a sandbox project, checks the output, cleans up, and exits 1 on failure.
 
 ```bash
-pip install showrun-cli clue2app-cli     # commands: showrun, c2a
+pip install 'showrun-cli>=0.2' clue2app-cli     # commands: showrun, c2a
 c2a login
 cd 01-first-deploy
 showrun play flow.yaml --offline                         # watch the recorded run
-showrun play flow.yaml -v project=my-project -v app=hello-web -v keep=yes   # do it
+showrun play flow.yaml -v project=my-project -v app=hello-web --keep   # do it
 ```
 
 ## Flows
@@ -37,8 +37,8 @@ because the sandbox lacks the inputs (a private repo, a database); *planned*, th
 
 - **Learn / docs:** every flow's `RUNBOOK.md` and `casts/`. Start with 01, then 07 and 04.
 - **Templates you can run on your own apps:** 01, 02, 03, 04, 05, 07, 08. Every name, URL and value is a
-  variable (see each flow's README); pass `keep=yes` so the flow doesn't delete what it made, and
-  `create_app=no` (02, 07) to work on an app you already have.
+  variable (see each flow's README); pass `--keep` so the flow doesn't clean up what it made. 02 and 07
+  work on an app you already have (or deploy a starter app if it doesn't exist).
 - **Integration tests:** 01, 02, 04, 07, 08 run unattended against a sandbox project; 03 and 05 run when
   their inputs are provided.
 
@@ -51,8 +51,8 @@ because the sandbox lacks the inputs (a private repo, a database); *planned*, th
 ```
 
 The runner refuses to run against the platform's own project, selects the sandbox project and verifies it
-before anything else, and switches your CLI back to the project you had selected when it ends. Every flow
-also checks the active project in its first hidden step and stops if it's wrong. Set `C2A_TOKEN` to run
+before anything else, and switches your CLI back to the project you had selected when it ends. Flows that
+change things also select the project in their `requires:` block and run nothing if they can't. Set `C2A_TOKEN` to run
 with a throwaway home directory (CI); `GITHUB_TOKEN` + `C2A_FLOW_PRIVATE_REPO` + `C2A_FLOW_GIT_USER` enable
 03, and `POSTGRES_*` enable 05. It runs with `KUBECONFIG=/dev/null`, because a few CLI commands fall back
 to direct cluster access.
@@ -76,8 +76,7 @@ tools/manifest.py    write flows.json and the per-flow READMEs
 
 ```bash
 export KUBECONFIG=/dev/null
-$(head -1 "$(command -v showrun)" | cut -c3-) tools/capture.py 07-domains/flow.yaml \
-    --placeholder project --placeholder app --placeholder label --placeholder repo
+$(head -1 "$(command -v showrun)" | cut -c3-) tools/capture.py 07-domains/flow.yaml
 showrun render 07-domains/flow.yaml --offline -o 07-domains/casts/07-domains.cast --width 100 --height 28
 showrun export 07-domains/flow.yaml -f md > 07-domains/RUNBOOK.md
 python3 tools/manifest.py                     # update recorded_at in tools/manifest.py first

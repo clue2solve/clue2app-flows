@@ -2,7 +2,7 @@
 
 ## Before you start
 
-Claude Code starts the support tools with the clue2app-mcp command, so install it once: pipx install clue2app-mcp (or uv tool install clue2app-mcp).
+Claude Code starts the support tools with the clue2app-mcp command, so install it once: pipx install clue2app-mcp
 
 ## What's installed today
 
@@ -16,27 +16,25 @@ c2a mcp list
 No Clue2App MCP entries found. Install one with `c2a mcp install support`.
 ```
 
-## Register the support tools
+## Add the support tools
 
-The token comes from the console (Access, then Support MCP). It goes into the entry's env block and is never echoed.
+The token comes from the console. It goes into the entry's settings and is never shown.
 
 ```bash
-c2a mcp install support --token "c2a-support-REPLACE-ME" --scope user --yes
+c2a mcp install support --token c2a-support-**** --yes
 ```
 
 ```text
 ╭───────────────────────────────────── Support MCP installed ──────────────────────────────────────╮
 │ Installed `clue2app-support` in ~/.claude/settings.json                                          │
-│ Token fingerprint: c2a-support-REPL…                                                             │
+│ Token fingerprint: c2a-support-****…                                                             │
 │                                                                                                  │
 │ Next step: restart Claude Code to activate.                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 ```
 
-## Check the entry
-
 ```bash
-c2a mcp list --scope user
+c2a mcp list
 ```
 
 ```text
@@ -51,7 +49,7 @@ c2a mcp list --scope user
 This is what c2a wrote. The token is masked here; in the file it's the real value.
 
 ```bash
-sed -E 's/(c2a-support-)[A-Za-z0-9_-]+/\1****/' "$HOME/.claude/settings.json"
+cat ~/.claude/settings.json
 ```
 
 ```text
@@ -71,14 +69,14 @@ sed -E 's/(c2a-support-)[A-Za-z0-9_-]+/\1****/' "$HOME/.claude/settings.json"
 }
 ```
 
-Restart Claude Code, and ask it things like "why did my last build fail?" The support tools are read-only and scoped to your projects.
+Restart Claude Code and ask things like "why did my last build fail?" The support tools are read-only and see only your projects.
 
 ## Remove it (optional)
 
-Uninstall removes only the clue2app-support entry and keeps every other MCP server you have.
+Uninstall removes only the Clue2App entry and keeps every other MCP server you have.
 
 ```bash
-c2a mcp uninstall support --scope user --yes
+c2a mcp uninstall support --yes
 ```
 
 ```text

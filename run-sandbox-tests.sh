@@ -37,7 +37,8 @@ bindir="${C2A_BIN_DIR:-}"
 [ -z "$bindir" ] && [ -x "$HOME/.local/bin/c2a" ] && bindir="$HOME/.local/bin"
 [ -n "$bindir" ] && export PATH="$bindir:$PATH"
 command -v c2a >/dev/null || { echo "c2a not found"; exit 2; }
-command -v showrun >/dev/null || { echo "showrun not found (pip install showrun-cli)"; exit 2; }
+command -v showrun >/dev/null || { echo "showrun not found (pip install 'showrun-cli>=0.2')"; exit 2; }
+showrun version | grep -Eq '^0\.(0|1)\.' && { echo "the flows need showrun 0.2 or newer"; exit 2; }
 
 if [ -n "${C2A_TOKEN:-}" ]; then
   export HOME="$(mktemp -d /tmp/c2a-flowtests-XXXXXX)"
@@ -56,7 +57,7 @@ vars() {  # per-flow -v arguments
   case $1 in
     01-first-deploy)   echo "-v app=first-$s";;
     02-day2-ops)       echo "-v app=day2-$s";;
-    03-private-repo)   echo "-v app=priv-$s -v git_secret=gh-$s -v private_repo=${C2A_FLOW_PRIVATE_REPO:-} -v git_user=${C2A_FLOW_GIT_USER:-git}";;
+    03-private-repo)   echo "-v app=priv-$s -v git_secret=gh-$s -v repo=${C2A_FLOW_PRIVATE_REPO:-} -v git_user=${C2A_FLOW_GIT_USER:-git}";;
     04-daari-llm)      echo "-v app=chat-$s";;  # reuses one LLM instance: CLI 0.4.2 can't delete instances
     05-daari-postgres) echo "-v app=pg-$s -v db_secret=db-$s";;
     07-domains)        echo "-v app=dom-$s -v label=sr-$s";;

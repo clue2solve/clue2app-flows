@@ -19,39 +19,27 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 CLI_VERSION = "0.4.2"
-SHOWRUN_VERSION = "0.1.0"
+SHOWRUN_VERSION = "0.2.0"
 
 # id -> metadata. vars: name -> (description, example, required)
 FLOWS = {
     "01-first-deploy": dict(
         title="Sign in and deploy your first app",
         outcome="Install the CLI, sign in, and get a public HTTPS URL for an app straight from a Git repo.",
-        status="recorded", recorded_at="2026-12-07",
+        status="recorded", recorded_at="2026-12-11",
         vars={
             "project": ("Project to deploy into", "my-project", True),
             "app": ("Name for the new app; it becomes part of the app's URL", "hello-web", False),
             "repo": ("Public Git repository to deploy", "https://github.com/you/your-app", True),
-            "branch": ("Branch to build", "main", False),
-            "health_path": ("Path the flow calls to check the app is up", "/health", False),
-            "health_expect": ("Text (regex) the health check response should contain", '"status":"ok"', False),
-            "python": ("Python used to make the virtualenv the CLI is installed into", "python3.12", False),
-            "keep": ("yes keeps the app when the flow ends; no deletes it", "yes", False),
         }),
     "02-day2-ops": dict(
         title="Day-2 operations on a running app",
         outcome="Read logs and builds, set config, restart and remove an app without leaving the terminal.",
-        status="recorded", recorded_at=None,
+        status="recorded", recorded_at="2026-12-11",
         vars={
             "project": ("Project the app is in", "my-project", True),
-            "app": ("The app to operate on", "hello-web", True),
-            "repo": ("Repo for the starter app when create_app=yes", "https://github.com/you/your-app", False),
-            "branch": ("Branch for the starter app", "main", False),
-            "health_path": ("Path the flow calls to check the app is up", "/health", False),
-            "health_expect": ("Text (regex) the health check response should contain", '"status":"ok"', False),
-            "env_key": ("Environment variable name to set", "GREETING", False),
-            "env_value": ("Value for that variable", "hello", False),
-            "create_app": ("yes deploys a starter app first; no uses an app you already have", "no", False),
-            "keep": ("yes keeps the app when the flow ends; no deletes it", "yes", False),
+            "app": ("The app to operate on (a starter app is deployed if it doesn't exist)", "hello-web", True),
+            "repo": ("Repo for the starter app, if one is needed", "https://github.com/you/your-app", False),
         }),
     "03-private-repo": dict(
         title="Deploy from a private GitHub repo",
@@ -60,26 +48,19 @@ FLOWS = {
         vars={
             "project": ("Project to deploy into", "my-project", True),
             "app": ("Name for the new app", "private-web", False),
-            "private_repo": ("HTTPS URL of your private repository", "https://github.com/your-org/your-repo", True),
-            "branch": ("Branch to build", "main", False),
+            "repo": ("HTTPS URL of your private repository", "https://github.com/your-org/your-repo", True),
             "git_user": ("GitHub user the token belongs to", "your-github-user", True),
             "git_secret": ("Name to store the token under in the project", "github-readonly", False),
-            "health_path": ("Path the flow calls to check the app is up", "/health", False),
-            "keep": ("yes keeps the app and secret when the flow ends; no deletes them", "yes", False),
         }),
     "04-daari-llm": dict(
         title="Give an app an LLM with Daari",
         outcome="Give an app an OpenAI-compatible LLM endpoint and key without bringing a provider key of your own.",
-        status="recorded", recorded_at=None,
+        status="planned", recorded_at=None,
         vars={
             "project": ("Project to work in", "my-project", True),
             "app": ("Name for the chat app", "llm-chat", False),
-            "instance": ("Name of the LLM instance to create (or reuse) in the project", "my-llm", False),
+            "instance": ("Name of the LLM instance to create in the project", "my-llm", False),
             "repo": ("Repository of the app to deploy", "https://github.com/clue2solve/c2a-llm-sample-app", False),
-            "branch": ("Branch to build", "main", False),
-            "prompt_text": ("Question the flow sends to the app's chat endpoint", "What is a PaaS?", False),
-            "max_tokens": ("Longest reply to ask the model for", "80", False),
-            "keep": ("yes keeps the app when the flow ends; no deletes it", "yes", False),
         }),
     "05-daari-postgres": dict(
         title="Connect an app to Postgres with Daari",
@@ -90,8 +71,6 @@ FLOWS = {
             "app": ("Name for the app", "pg-hello", False),
             "db_secret": ("Name to store the database connection details under", "app-db", False),
             "repo": ("Repository of the app to deploy", "https://github.com/clue2solve/pg-hello-py", False),
-            "branch": ("Branch to build", "main", False),
-            "keep": ("yes keeps the app and secret when the flow ends; no deletes them", "yes", False),
         }),
     "06-daari-llm-byo": dict(
         title="Use your own LLM provider key (planned)",
@@ -108,29 +87,20 @@ FLOWS = {
     "07-domains": dict(
         title="Give your app a friendly address",
         outcome="Give an app a memorable HTTPS address with a certificate, and see how to bring your own domain.",
-        status="recorded", recorded_at=None,
+        status="planned", recorded_at=None,
         vars={
             "project": ("Project the app is in", "my-project", True),
-            "app": ("App to give the address to", "hello-web", True),
-            "label": ("The name in front of the platform domain; must be unused", "my-shop", True),
-            "base_domain": ("Platform domain to use (see c2a domain list)", "apps.clue2.app", False),
-            "repo": ("Repo for the starter app when create_app=yes", "https://github.com/you/your-app", False),
-            "branch": ("Branch for the starter app", "main", False),
-            "health_path": ("Path the flow calls to check the app is up", "/health", False),
-            "health_expect": ("Text (regex) the health check response should contain", '"status":"ok"', False),
-            "custom_domain": ("Your own domain, for the preview steps", "example.com", False),
-            "custom_host": ("Hostname under your domain, for the preview steps", "www.example.com", False),
-            "create_app": ("yes deploys a starter app first; no uses an app you already have", "no", False),
-            "keep": ("yes keeps the app and address when the flow ends; no removes them", "yes", False),
+            "app": ("App to give the address to (a starter app is deployed if it doesn't exist)", "hello-web", True),
+            "label": ("The name in front of apps.clue2.app; must be unused", "my-shop", True),
+            "repo": ("Repo for the starter app, if one is needed", "https://github.com/you/your-app", False),
         }),
     "08-mcp": dict(
         title="Connect Claude Code to Clue2App support tools",
         outcome="Let Claude Code look at your apps' builds and logs and help you fix a failed deploy.",
-        status="recorded", recorded_at="2026-12-07",
+        status="recorded", recorded_at="2026-12-11",
         vars={
             "support_token": ("Support token from the console (Access, then Support MCP)", "c2a-support-...", True),
-            "scope": ("Which Claude Code settings file to change: user or local", "user", False),
-            "claude_home": ("Home directory whose Claude Code config is changed; $HOME for real use", "$HOME", True),
+            "claude_home": ("Home directory whose Claude Code settings are changed; $HOME for real use", "$HOME", True),
         }),
 }
 
@@ -183,9 +153,9 @@ NOTES = {
 (`web:` is the command that serves HTTP on `$PORT`), push, and pass your repo URL as `repo`.
 
 `c2a login` is shown as a preview (it needs a browser). Sign in once before running the flow live.""",
-    "02-day2-ops": """With `create_app=yes` (the default) the flow deploys the [01 sample app](../01-first-deploy/app/)
-silently first, so it runs in an empty project. Use `create_app=no -v app=<your app> -v keep=yes` to work on
-an app you already have, and press `s` to skip the delete step.
+    "02-day2-ops": """If the app doesn't exist, the flow deploys the [01 sample app](../01-first-deploy/app/) quietly
+first, so it also runs in an empty project. To work on your own app, pass `-v app=<your app> --keep` and press
+`s` to skip the delete step.
 
 Two steps are scripted previews for now: runtime environment variables (CLI 0.4.2 needs direct cluster
 access for `c2a env set/list/unset`) and rebuild (the platform reports success without starting a build).
@@ -199,13 +169,13 @@ Any app works as the private repo's content; [01's sample](../01-first-deploy/ap
 `OPENAI_API_KEY` and `OPENAI_BASE_URL`, so any OpenAI client library works unchanged: copy `app/`, change
 the prompt handling or the page, and keep reading those two variables. `LLM_MODEL` picks the model.
 
-An instance name can be created once per project; re-running the flow reuses it. CLI 0.4.2 has no
-`c2a llm delete`, so remove instances from the console.""",
+Not recorded yet: binding the app to the LLM fails in the sandbox today (SCK-839). CLI 0.4.2 has no
+`c2a llm delete`, so remove LLM instances from the console.""",
     "05-daari-postgres": """Bring-your-own database: export `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER` and
 `POSTGRES_PASSWORD` before running. The values are read from the environment, never from flow vars, so they
 can't end up in a recording. The sample in [`app/`](app/) (published as
 [clue2solve/pg-hello-py](https://github.com/clue2solve/pg-hello-py)) answers `GET /db-check` with
-`{"ok": true}` when it can connect; copy it and replace `/db-check` with your own queries.
+`{"ok": true, ...}` when it can connect; copy it and replace `/db-check` with your own queries.
 
 The output in `flow.yaml` is a scripted preview until the sandbox has a test database. A
 platform-hosted database (created for you) is available in the console's Add App wizard but has no CLI
@@ -214,10 +184,10 @@ command yet.""",
 gateway isn't supported yet. The last section shows what works today, binding your own key directly as a
 Daari secret.""",
     "07-domains": """Labels are global under the platform domain, so pick one nobody has used. The custom-domain steps are
-previews because they need a domain you own and DNS changes at your provider. In CLI 0.4.2 `c2a domain`
-commands exit 0 even when they fail, so the flow checks their output text.""",
+previews because they need a domain you own and DNS changes at your provider. Not recorded yet: the
+platform domain never becomes reachable today (SCK-841).""",
     "08-mcp": """By default the flow changes a throwaway home directory, never your real Claude Code settings. Pass
-`-v claude_home=$HOME -v support_token=<token>` to install for real, and skip the last step to keep it.
+`-v claude_home=$HOME -v support_token=<token> --keep` to install for real.
 Claude Code starts the tools with the `clue2app-mcp` command: `pipx install clue2app-mcp` first.""",
 }
 
@@ -245,7 +215,7 @@ def readmes() -> None:
         ]
         if meta["status"] != "planned":
             lines += [
-                f"| Do it for your app | `showrun play flow.yaml {vflags}`".rstrip() + " |",
+                f"| Do it for your app | `showrun play flow.yaml {vflags} --keep`" + " |",
                 f"| Test it in a sandbox | `../run-sandbox-tests.sh -p <sandbox-project> {fid}` |",
             ]
         lines += ["", "## Notes", "", NOTES[fid], "", "## Variables", "",

@@ -76,6 +76,8 @@
   {% if s.run %}
   {{ cmd(s.run, s.background) }}
   {% if s.background %}<p class="small">Runs in the background while the next steps continue.</p>{% endif %}
+  {% if s.retry %}<p class="small">This can take a few minutes. Run it again until it shows the result below.</p>{% endif %}
+  {% if s.captures %}<p class="small">The next commands use this as {% for c in s.captures %}<code>${{ c }}</code>{% if not loop.last %}, {% endif %}{% endfor %}.{% if s.capture_cmd %} By hand: <code>{{ s.capture_cmd | tpl(flow) }}</code>{% endif %}</p>{% endif %}
   {% if s.output %}
   <div class="out">
     <div class="out-label">{{ s.output_label }}</div>
@@ -94,7 +96,7 @@
   <p>{% if flow.status == 'canned' %}Walk through this flow in your own terminal at your own pace. showrun types each command and shows the sample output when you press Enter. In this flow nothing is run for real, so it is safe to try anywhere; to do it for real, run the commands from the CLI commands tab.{% else %}Run this flow in your own terminal as a guided walkthrough. showrun types each command, runs it for real when you press Enter, and checks that the output looks right before you move on.{% endif %}</p>
   <ol class="steps">
     <li><strong>Install showrun</strong> (Python 3.9 or later).
-      {{ term([('pip install showrun-cli', None, 'text')]) }}
+      {{ term([("pip install 'showrun-cli>=0.2'", None, 'text')]) }}
     </li>
     <li><strong>Get the flow.</strong> <span class="js-only-inline"><em>Download your flow</em> saves it with your values as the defaults. Or</span> use the <a href="/flows/{{ flow.id }}/flow.yaml">original flow file</a> (also <a href="{{ repo_url }}/blob/main/{{ flow.source }}" rel="noopener">on GitHub</a>) and pass your values on the command line.
       <div class="inline-actions js-only"><button type="button" class="btn btn-primary btn-sm" data-download>Download your flow</button></div>
@@ -104,7 +106,7 @@
         <pre><code><span class="prompt" aria-hidden="true">$ </span><span class="cmd" data-copy data-showrun="play">{{ render.to_html(render.showrun_segments('play', flow)) }}</span></code></pre>
         <button type="button" class="copy js-only" aria-label="Copy the showrun play command">Copy</button>
       </div>
-      <p class="small">With the downloaded file your values are already the defaults, so <code>showrun play {{ flow.yaml_file }}</code> is enough.</p>
+      <p class="small">With the downloaded file your values are already the defaults, so <code>showrun play {{ flow.yaml_file }} --keep</code> is enough. <code>--keep</code> leaves what the flow made in place; without it the flow cleans up at the end.</p>
     </li>
   </ol>
 
@@ -117,7 +119,7 @@
         <tr><td><kbd>s</kbd></td><td>Skip this step</td></tr>
         <tr><td><kbd>b</kbd></td><td>Go back one step</td></tr>
         <tr><td><kbd>?</kbd></td><td>Show every key</td></tr>
-        <tr><td><kbd>q</kbd></td><td>Quit (cleanup still runs)</td></tr>
+        <tr><td><kbd>q</kbd></td><td>Quit (cleanup still runs, unless you passed <code>--keep</code>)</td></tr>
       </tbody>
     </table>
   </div>

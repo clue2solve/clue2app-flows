@@ -8,6 +8,8 @@ import re
 from pathlib import Path
 
 import pytest
+
+from flowsite.app import create_app
 from starlette.testclient import TestClient
 
 from conftest import FLOW_IDS, UNAVAILABLE_IDS, make_repo
@@ -228,3 +230,11 @@ def test_real_flows_render(root):
             assert c.get(f"/flows/{f.id}?view={view}").status_code == 200
         assert c.get(f"/flows/{f.id}/flow.yaml").status_code == 200
         assert c.get(f"/flows/{f.id}/cast").status_code == (200 if f.cast else 404)
+
+
+def test_retry_and_capture_hints():
+    from starlette.testclient import TestClient
+    page = TestClient(create_app(REPO_ROOT)).get("/flows/01-first-deploy?view=commands").text
+    assert "Run it again until it shows the result below" in page
+    assert "The next commands use this as <code>$APP_URL</code>" in page
+    assert "APP_URL=$(c2a app show" in page

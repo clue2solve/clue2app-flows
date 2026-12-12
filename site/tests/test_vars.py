@@ -54,7 +54,7 @@ def _flow(yaml_text: str, variables) -> Flow:
 def test_showrun_command_quotes_values():
     f = _flow("", VARS)
     cmd = render.showrun_command("play", f, {"app": "my app", "project": "it's"})
-    assert cmd.startswith("showrun play demo.yaml \\\n    -v project='it'\\''s'")
+    assert cmd.startswith("showrun play demo.yaml --keep \\\n    -v project='it'\\''s'")
     assert "-v app='my app'" in cmd and "-v binding=<binding>" in cmd and "-v keep=no" in cmd
     short = _flow("", VARS[:1])
     assert render.showrun_command("check", short) == "showrun check demo.yaml -v project=showrun-demo"

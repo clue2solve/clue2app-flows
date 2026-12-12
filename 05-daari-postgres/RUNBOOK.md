@@ -2,13 +2,15 @@
 
 ## Store the connection details
 
-Daari keeps the database's connection details as a project secret. The values come from your shell's POSTGRES_* variables, so they never appear on screen.
+Daari keeps your database's connection details as a project secret.
 
 ```bash
 c2a daari secrets create app-db \
-  --from-literal POSTGRES_HOST="$POSTGRES_HOST" --from-literal POSTGRES_PORT="${POSTGRES_PORT:-5432}" \
-  --from-literal POSTGRES_DB="$POSTGRES_DB" --from-literal POSTGRES_USER="$POSTGRES_USER" \
-  --from-literal POSTGRES_PASSWORD="$POSTGRES_PASSWORD" | tee secret.txt
+  --from-literal POSTGRES_HOST="$POSTGRES_HOST" \
+  --from-literal POSTGRES_PORT="$POSTGRES_PORT" \
+  --from-literal POSTGRES_DB="$POSTGRES_DB" \
+  --from-literal POSTGRES_USER="$POSTGRES_USER" \
+  --from-literal POSTGRES_PASSWORD="$POSTGRES_PASSWORD"
 ```
 
 ```text
@@ -16,29 +18,15 @@ c2a daari secrets create app-db \
   keys: POSTGRES_DB, POSTGRES_HOST, POSTGRES_PASSWORD, POSTGRES_PORT, POSTGRES_USER
 ```
 
-```bash
-c2a daari secrets list
-```
-
-```text
-                                    Daari Secrets
-┏━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━┓
-┃ name          ┃ k8sName       ┃ keys                                      ┃ source ┃ cert-mgr ┃
-┡━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━━┩
-│ app-db        │ <secret-name> │ POSTGRES_DB, POSTGRES_HOST, POSTGRES_PASS…│ manual │          │
-└───────────────┴───────────────┴───────────────────────────────────────────┴────────┴──────────┘
-```
-
 ## Deploy the app
 
-The sample opens a connection and runs SELECT 1. It refuses to start until the POSTGRES_* variables are bound.
+The sample app connects and runs SELECT 1. It won't start until the database is bound.
 
 ```bash
-c2a app create pg-hello -g https://github.com/clue2solve/pg-hello-py -b main
+c2a app create pg-hello -g https://github.com/clue2solve/pg-hello-py
 ```
 
 ```text
-
 Application Deployment
 ========================================
   Project:     showrun-demo (showrun-demo)
@@ -58,12 +46,24 @@ Next steps:
   c2a app list                 # See all apps
 ```
 
-_Wait until `c2a build list pg-hello 2>/dev/null | grep -q Success || { sleep 5; false; }` succeeds._
+```bash
+c2a build list pg-hello
+```
+
+```text
+Project: showrun-demo
+                                     Builds
+┏━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━┓
+┃ Image    ┃ Latest Build                         ┃ Status  ┃ Reason ┃ Build # ┃
+┡━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━┩
+│ pg-hello │ <account-id>-pg-hello-image-build-1  │ Success │ CONFIG │ 1       │
+└──────────┴──────────────────────────────────────┴─────────┴────────┴─────────┘
+```
 
 ## Bind the database
 
 ```bash
-c2a daari secrets bind pg-hello "$DB_SECRET"
+c2a daari secrets bind pg-hello $DB_SECRET
 ```
 
 ```text
@@ -75,21 +75,24 @@ c2a app bindings pg-hello
 ```
 
 ```text
-
 pg-hello — bound Daari services (1)
   secret             app-db  <secret-name>
 ```
 
 ## Check the connection
 
-_Wait until `curl -sf "$(c2a app show pg-hello -f url)/db-check" >/dev/null || { sleep 5; false; }` succeeds._
-
 ```bash
-curl -s "$(c2a app show pg-hello -f url)/db-check" | jq '{ok}'
+c2a app show pg-hello -f url
 ```
 
 ```text
-{
-  "ok": true
-}
+https://pg-hello.showrun-demo.apps.clue2.app
+```
+
+```bash
+curl $APP_URL/db-check
+```
+
+```text
+{"ok":true,"dbTimestamp":"<timestamp>","host":"<db-host>","db":"<db-name>"}
 ```

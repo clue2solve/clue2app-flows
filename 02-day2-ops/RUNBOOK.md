@@ -2,14 +2,19 @@
 
 ## Is it up?
 
-Start with the app's URL and its health check.
-
 ```bash
-APP_URL=$(c2a app show hello-day2 -f url) && echo "$APP_URL" && curl -s "$APP_URL/health"; echo
+c2a app show hello-day2 -f url
 ```
 
 ```text
 https://hello-day2.showrun-demo.apps.clue2.app
+```
+
+```bash
+curl $APP_URL/health
+```
+
+```text
 {"status":"ok","app":"c2a-test-app"}
 ```
 
@@ -25,11 +30,47 @@ INFO:     Started server process [1]
 INFO:     Waiting for application startup.
 INFO:     Application startup complete.
 INFO:     Uvicorn running on http://0.0.0.0:8080 (Press CTRL+C to quit)
+INFO:     <private-ip>:0 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:0 - "GET /version HTTP/1.1" 404 Not Found
+INFO:     <private-ip>:0 - "GET /tools HTTP/1.1" 404 Not Found
+INFO:     <private-ip>:0 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:0 - "GET /version HTTP/1.1" 404 Not Found
+INFO:     <private-ip>:0 - "GET /tools HTTP/1.1" 404 Not Found
+INFO:     <private-ip>:0 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:0 - "GET /version HTTP/1.1" 404 Not Found
+INFO:     <private-ip>:0 - "GET /tools HTTP/1.1" 404 Not Found
+INFO:     <private-ip>:0 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:0 - "GET /version HTTP/1.1" 404 Not Found
+INFO:     <private-ip>:0 - "GET /tools HTTP/1.1" 404 Not Found
+INFO:     <private-ip>:0 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:0 - "GET /version HTTP/1.1" 404 Not Found
+INFO:     <private-ip>:0 - "GET /tools HTTP/1.1" 404 Not Found
+INFO:     <private-ip>:0 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:0 - "GET /version HTTP/1.1" 404 Not Found
+INFO:     <private-ip>:0 - "GET /tools HTTP/1.1" 404 Not Found
+INFO:     <private-ip>:0 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:0 - "GET /version HTTP/1.1" 404 Not Found
+INFO:     <private-ip>:0 - "GET /tools HTTP/1.1" 404 Not Found
+INFO:     <private-ip>:0 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:0 - "GET /version HTTP/1.1" 404 Not Found
+INFO:     <private-ip>:0 - "GET /tools HTTP/1.1" 404 Not Found
+INFO:     <private-ip>:0 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:0 - "GET /version HTTP/1.1" 404 Not Found
+INFO:     <private-ip>:0 - "GET /tools HTTP/1.1" 404 Not Found
+INFO:     <private-ip>:0 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:0 - "GET /version HTTP/1.1" 404 Not Found
+INFO:     <private-ip>:0 - "GET /tools HTTP/1.1" 404 Not Found
+INFO:     <private-ip>:0 - "GET / HTTP/1.1" 200 OK
+INFO:     <private-ip>:0 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:0 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:0 - "GET /version HTTP/1.1" 404 Not Found
+INFO:     <private-ip>:0 - "GET /tools HTTP/1.1" 404 Not Found
+INFO:     <private-ip>:0 - "GET /health HTTP/1.1" 200 OK
 ```
 
 ## Builds
 
-Every deploy is a build. List them, then read the latest build's log.
+Every deploy is a build. List them, then read the end of the latest build's log.
 
 ```bash
 c2a build list hello-day2
@@ -45,13 +86,13 @@ Project: showrun-demo
 └────────────┴────────────────────────────────────────┴─────────┴────────┴─────────┘
 ```
 
-The full build log is long; the end tells you whether it worked.
-
 ```bash
-c2a build logs hello-day2 | tail -n 3
+c2a build logs hello-day2 -n 3
 ```
 
 ```text
+Fetching build logs for: hello-day2
+Namespace: showrun-demo
 
 ===== completion =====
 Build successful
@@ -59,16 +100,16 @@ Build successful
 
 ## Environment variables
 
-Set a runtime variable; the app rolls to a new revision that sees it. (Scripted preview — see notes.)
+Set a runtime variable; the app rolls to a new revision that sees it.
 
 ```bash
-c2a env set hello-day2 GREETING=hello-from-day2
+c2a env set hello-day2 GREETING=hello
 ```
 
 ```text
 
 Setting environment variables on hello-day2
-  GREETING=hello-from-day2
+  GREETING=hello
 
 ✓ Environment variables updated
 New revision will be deployed automatically
@@ -83,19 +124,19 @@ c2a env list hello-day2
 Environment Variables: hello-day2
 Project: showrun-demo (showrun-demo)
 
-┏━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ Name             ┃ Value                  ┃
-┡━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━┩
-│ GREETING         │ hello-from-day2        │
-└──────────────────┴────────────────────────┘
+┏━━━━━━━━━━┳━━━━━━━┓
+┃ Name     ┃ Value ┃
+┡━━━━━━━━━━╇━━━━━━━┩
+│ GREETING │ hello │
+└──────────┴───────┘
 ```
 
 ## Rebuild without a code change
 
-Rebuild picks up new base images and buildpacks. (Scripted preview — see notes.)
+Rebuild picks up new base images and buildpacks.
 
 ```bash
-c2a rebuild hello-day2 -p showrun-demo
+c2a rebuild hello-day2
 ```
 
 ```text
@@ -110,7 +151,7 @@ Project: showrun-demo
 
 ## Restart
 
-Restart rolls a new revision without rebuilding, useful after config changes or to wake a scaled-to-zero app.
+Restart rolls a new revision without rebuilding.
 
 ```bash
 c2a restart hello-day2
@@ -123,10 +164,8 @@ Project: showrun-demo
 Service restarted successfully!
 ```
 
-_Wait until `curl -sf "$(c2a app show hello-day2 -f url)/health" >/dev/null || { sleep 5; false; }` succeeds._
-
 ```bash
-curl -s "$APP_URL/health"; echo
+curl $APP_URL/health
 ```
 
 ```text
@@ -135,10 +174,8 @@ curl -s "$APP_URL/health"; echo
 
 ## Delete
 
-Delete shows exactly which app it resolved before it removes anything.
-
 ```bash
-c2a app delete hello-day2 -p showrun-demo --yes
+c2a app delete hello-day2 --yes
 ```
 
 ```text

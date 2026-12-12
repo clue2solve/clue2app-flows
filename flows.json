@@ -9,7 +9,7 @@
       "status": "recorded",
       "recorded_at": "2026-12-11",
       "cli_version": "0.4.2",
-      "showrun_version": "0.1.0",
+      "showrun_version": "0.2.0",
       "showcase": false,
       "vars": [
         {
@@ -29,36 +29,6 @@
           "description": "Public Git repository to deploy",
           "example": "https://github.com/you/your-app",
           "required": true
-        },
-        {
-          "name": "branch",
-          "description": "Branch to build",
-          "example": "main",
-          "required": false
-        },
-        {
-          "name": "health_path",
-          "description": "Path the flow calls to check the app is up",
-          "example": "/health",
-          "required": false
-        },
-        {
-          "name": "health_expect",
-          "description": "Text (regex) the health check response should contain",
-          "example": "\"status\":\"ok\"",
-          "required": false
-        },
-        {
-          "name": "python",
-          "description": "Python used to make the virtualenv the CLI is installed into",
-          "example": "python3.12",
-          "required": false
-        },
-        {
-          "name": "keep",
-          "description": "yes keeps the app when the flow ends; no deletes it",
-          "example": "yes",
-          "required": false
         }
       ]
     },
@@ -71,7 +41,7 @@
       "status": "recorded",
       "recorded_at": "2026-12-11",
       "cli_version": "0.4.2",
-      "showrun_version": "0.1.0",
+      "showrun_version": "0.2.0",
       "showcase": false,
       "vars": [
         {
@@ -82,56 +52,14 @@
         },
         {
           "name": "app",
-          "description": "The app to operate on",
+          "description": "The app to operate on (a starter app is deployed if it doesn't exist)",
           "example": "hello-web",
           "required": true
         },
         {
           "name": "repo",
-          "description": "Repo for the starter app when create_app=yes",
+          "description": "Repo for the starter app, if one is needed",
           "example": "https://github.com/you/your-app",
-          "required": false
-        },
-        {
-          "name": "branch",
-          "description": "Branch for the starter app",
-          "example": "main",
-          "required": false
-        },
-        {
-          "name": "health_path",
-          "description": "Path the flow calls to check the app is up",
-          "example": "/health",
-          "required": false
-        },
-        {
-          "name": "health_expect",
-          "description": "Text (regex) the health check response should contain",
-          "example": "\"status\":\"ok\"",
-          "required": false
-        },
-        {
-          "name": "env_key",
-          "description": "Environment variable name to set",
-          "example": "GREETING",
-          "required": false
-        },
-        {
-          "name": "env_value",
-          "description": "Value for that variable",
-          "example": "hello",
-          "required": false
-        },
-        {
-          "name": "create_app",
-          "description": "yes deploys a starter app first; no uses an app you already have",
-          "example": "no",
-          "required": false
-        },
-        {
-          "name": "keep",
-          "description": "yes keeps the app when the flow ends; no deletes it",
-          "example": "yes",
           "required": false
         }
       ]
@@ -145,7 +73,7 @@
       "status": "canned",
       "recorded_at": null,
       "cli_version": "0.4.2",
-      "showrun_version": "0.1.0",
+      "showrun_version": "0.2.0",
       "showcase": false,
       "vars": [
         {
@@ -161,16 +89,10 @@
           "required": false
         },
         {
-          "name": "private_repo",
+          "name": "repo",
           "description": "HTTPS URL of your private repository",
           "example": "https://github.com/your-org/your-repo",
           "required": true
-        },
-        {
-          "name": "branch",
-          "description": "Branch to build",
-          "example": "main",
-          "required": false
         },
         {
           "name": "git_user",
@@ -182,18 +104,6 @@
           "name": "git_secret",
           "description": "Name to store the token under in the project",
           "example": "github-readonly",
-          "required": false
-        },
-        {
-          "name": "health_path",
-          "description": "Path the flow calls to check the app is up",
-          "example": "/health",
-          "required": false
-        },
-        {
-          "name": "keep",
-          "description": "yes keeps the app and secret when the flow ends; no deletes them",
-          "example": "yes",
           "required": false
         }
       ]
@@ -207,7 +117,7 @@
       "status": "planned",
       "recorded_at": null,
       "cli_version": "0.4.2",
-      "showrun_version": "0.1.0",
+      "showrun_version": "0.2.0",
       "showcase": false,
       "vars": [
         {
@@ -224,7 +134,7 @@
         },
         {
           "name": "instance",
-          "description": "Name of the LLM instance to create (or reuse) in the project",
+          "description": "Name of the LLM instance to create in the project",
           "example": "my-llm",
           "required": false
         },
@@ -232,30 +142,6 @@
           "name": "repo",
           "description": "Repository of the app to deploy",
           "example": "https://github.com/clue2solve/c2a-llm-sample-app",
-          "required": false
-        },
-        {
-          "name": "branch",
-          "description": "Branch to build",
-          "example": "main",
-          "required": false
-        },
-        {
-          "name": "prompt_text",
-          "description": "Question the flow sends to the app's chat endpoint",
-          "example": "What is a PaaS?",
-          "required": false
-        },
-        {
-          "name": "max_tokens",
-          "description": "Longest reply to ask the model for",
-          "example": "80",
-          "required": false
-        },
-        {
-          "name": "keep",
-          "description": "yes keeps the app when the flow ends; no deletes it",
-          "example": "yes",
           "required": false
         }
       ]
@@ -269,7 +155,7 @@
       "status": "canned",
       "recorded_at": null,
       "cli_version": "0.4.2",
-      "showrun_version": "0.1.0",
+      "showrun_version": "0.2.0",
       "showcase": false,
       "vars": [
         {
@@ -295,18 +181,6 @@
           "description": "Repository of the app to deploy",
           "example": "https://github.com/clue2solve/pg-hello-py",
           "required": false
-        },
-        {
-          "name": "branch",
-          "description": "Branch to build",
-          "example": "main",
-          "required": false
-        },
-        {
-          "name": "keep",
-          "description": "yes keeps the app and secret when the flow ends; no deletes them",
-          "example": "yes",
-          "required": false
         }
       ]
     },
@@ -319,7 +193,7 @@
       "status": "planned",
       "recorded_at": null,
       "cli_version": "0.4.2",
-      "showrun_version": "0.1.0",
+      "showrun_version": "0.2.0",
       "showcase": false,
       "vars": [
         {
@@ -369,7 +243,7 @@
       "status": "planned",
       "recorded_at": null,
       "cli_version": "0.4.2",
-      "showrun_version": "0.1.0",
+      "showrun_version": "0.2.0",
       "showcase": false,
       "vars": [
         {
@@ -380,68 +254,20 @@
         },
         {
           "name": "app",
-          "description": "App to give the address to",
+          "description": "App to give the address to (a starter app is deployed if it doesn't exist)",
           "example": "hello-web",
           "required": true
         },
         {
           "name": "label",
-          "description": "The name in front of the platform domain; must be unused",
+          "description": "The name in front of apps.clue2.app; must be unused",
           "example": "my-shop",
           "required": true
         },
         {
-          "name": "base_domain",
-          "description": "Platform domain to use (see c2a domain list)",
-          "example": "apps.clue2.app",
-          "required": false
-        },
-        {
           "name": "repo",
-          "description": "Repo for the starter app when create_app=yes",
+          "description": "Repo for the starter app, if one is needed",
           "example": "https://github.com/you/your-app",
-          "required": false
-        },
-        {
-          "name": "branch",
-          "description": "Branch for the starter app",
-          "example": "main",
-          "required": false
-        },
-        {
-          "name": "health_path",
-          "description": "Path the flow calls to check the app is up",
-          "example": "/health",
-          "required": false
-        },
-        {
-          "name": "health_expect",
-          "description": "Text (regex) the health check response should contain",
-          "example": "\"status\":\"ok\"",
-          "required": false
-        },
-        {
-          "name": "custom_domain",
-          "description": "Your own domain, for the preview steps",
-          "example": "example.com",
-          "required": false
-        },
-        {
-          "name": "custom_host",
-          "description": "Hostname under your domain, for the preview steps",
-          "example": "www.example.com",
-          "required": false
-        },
-        {
-          "name": "create_app",
-          "description": "yes deploys a starter app first; no uses an app you already have",
-          "example": "no",
-          "required": false
-        },
-        {
-          "name": "keep",
-          "description": "yes keeps the app and address when the flow ends; no removes them",
-          "example": "yes",
           "required": false
         }
       ]
@@ -453,9 +279,9 @@
       "title": "Connect Claude Code to Clue2App support tools",
       "outcome": "Let Claude Code look at your apps' builds and logs and help you fix a failed deploy.",
       "status": "recorded",
-      "recorded_at": "2026-12-07",
+      "recorded_at": "2026-12-11",
       "cli_version": "0.4.2",
-      "showrun_version": "0.1.0",
+      "showrun_version": "0.2.0",
       "showcase": false,
       "vars": [
         {
@@ -465,14 +291,8 @@
           "required": true
         },
         {
-          "name": "scope",
-          "description": "Which Claude Code settings file to change: user or local",
-          "example": "user",
-          "required": false
-        },
-        {
           "name": "claude_home",
-          "description": "Home directory whose Claude Code config is changed; $HOME for real use",
+          "description": "Home directory whose Claude Code settings are changed; $HOME for real use",
           "example": "$HOME",
           "required": true
         }
