@@ -316,10 +316,10 @@ FLOW_COMPONENTS = {
     "02-day2-ops": "deploys",
     "03-private-repo": "deploys",
     "04-daari-llm": "llm-gateway",
-    "05-daari-postgres": "other",
+    "05-daari-postgres": "databases",
     "06-daari-llm-byo": "llm-gateway",
     "07-domains": "deploys",
-    "08-mcp": "other",
+    "08-mcp": "mcp",
 }
 _COMPONENT_RE = re.compile(r"^[a-z][a-z0-9-]{0,39}$")
 
