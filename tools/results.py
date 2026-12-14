@@ -308,6 +308,27 @@ def print_table(rec: Dict) -> bool:
 
 
 # ---------------------------------------------------------------- JUnit
+# The user-facing part of the platform each flow checks. The results page's status view groups
+# checks by this, so keep the names in step with its component list (int-tests-ui
+# api/latest_status.py). A flow not listed here, and 99-cleanup, count as "other".
+FLOW_COMPONENTS = {
+    "01-first-deploy": "onboarding",
+    "02-day2-ops": "deploys",
+    "03-private-repo": "deploys",
+    "04-daari-llm": "llm-gateway",
+    "05-daari-postgres": "other",
+    "06-daari-llm-byo": "llm-gateway",
+    "07-domains": "deploys",
+    "08-mcp": "other",
+}
+_COMPONENT_RE = re.compile(r"^[a-z][a-z0-9-]{0,39}$")
+
+
+def flow_component(flow_id: str) -> str:
+    comp = FLOW_COMPONENTS.get(flow_id, "other")
+    return comp if _COMPONENT_RE.match(comp) else "other"
+
+
 def junit_suite(rec: Dict, meta: Dict) -> ET.Element:
     cases = rec["steps"]
     suite = ET.Element("testsuite", {
@@ -320,6 +341,7 @@ def junit_suite(rec: Dict, meta: Dict) -> ET.Element:
         "timestamp": rec["started"].rstrip("Z"),
         "hostname": meta.get("runner_host", ""),
     })
+    component = flow_component(rec["id"])
     props = ET.SubElement(suite, "properties")
     for k, v in (("flow_title", rec.get("title", "")), ("flow_file", rec["file"]),
                  ("flow_file_commit", rec["file_commit"]), ("flow_file_blob", rec["file_blob"]),
@@ -332,6 +354,8 @@ def junit_suite(rec: Dict, meta: Dict) -> ET.Element:
         name = (f"{c['n']:02d} " if c["n"] else "") + c["title"]
         tc = ET.SubElement(suite, "testcase", {"classname": rec["id"] + group, "name": name,
                                                "time": f"{c['duration']:.3f}"})
+        tc_props = ET.SubElement(tc, "properties")
+        ET.SubElement(tc_props, "property", {"name": "component", "value": component})
         body = "\n".join(filter(None, [
             f"command: {c['command']}" if c["command"] else "",
             f"exit code: {c['exit_code']}" + (f" (expected {c['expect_exit']})" if c["expect_exit"] is not None else "")
