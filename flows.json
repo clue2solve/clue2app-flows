@@ -7,8 +7,8 @@
       "title": "Sign in and deploy your first app",
       "outcome": "Install the CLI, sign in, and get a public HTTPS URL for an app straight from a Git repo.",
       "status": "recorded",
-      "recorded_at": "2026-12-11",
-      "cli_version": "0.4.2",
+      "recorded_at": "2026-12-24",
+      "cli_version": "0.5.0",
       "showrun_version": "0.2.0",
       "showcase": false,
       "vars": [
@@ -21,7 +21,7 @@
         {
           "name": "app",
           "description": "Name for the new app; it becomes part of the app's URL",
-          "example": "hello-web",
+          "example": "hello-app",
           "required": false
         },
         {
@@ -39,8 +39,8 @@
       "title": "Look after a running app",
       "outcome": "Check that an app is up, read its logs and builds, restart it and delete it, all from the terminal.",
       "status": "recorded",
-      "recorded_at": "2026-12-11",
-      "cli_version": "0.4.2",
+      "recorded_at": "2026-12-24",
+      "cli_version": "0.5.0",
       "showrun_version": "0.2.0",
       "showcase": false,
       "vars": [
@@ -53,7 +53,7 @@
         {
           "name": "app",
           "description": "The app to look after; with showrun, a starter app is deployed if it doesn't exist",
-          "example": "hello-web",
+          "example": "hello-app",
           "required": true
         },
         {

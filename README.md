@@ -12,7 +12,7 @@ pip install 'showrun-cli>=0.2' clue2app-cli     # commands: showrun, c2a
 c2a login
 cd 01-first-deploy
 showrun play flow.yaml --offline                         # watch the recorded run
-showrun play flow.yaml -v project=my-project -v app=hello-web --keep   # do it
+showrun play flow.yaml -v project=my-project -v app=hello-app --keep   # do it
 ```
 
 ## Flows

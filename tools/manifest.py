@@ -26,19 +26,19 @@ FLOWS = {
     "01-first-deploy": dict(
         title="Sign in and deploy your first app",
         outcome="Install the CLI, sign in, and get a public HTTPS URL for an app straight from a Git repo.",
-        status="recorded", recorded_at="2026-12-11",
+        status="recorded", recorded_at="2026-12-24", cli_version="0.5.0",
         vars={
             "project": ("Project to deploy into", "my-project", True),
-            "app": ("Name for the new app; it becomes part of the app's URL", "hello-web", False),
+            "app": ("Name for the new app; it becomes part of the app's URL", "hello-app", False),
             "repo": ("Public Git repository to deploy; the example is a small test app you can use as is", "https://github.com/clue2solve/c2a-test-app", True),
         }),
     "02-day2-ops": dict(
         title="Look after a running app",
         outcome="Check that an app is up, read its logs and builds, restart it and delete it, all from the terminal.",
-        status="recorded", recorded_at="2026-12-11",
+        status="recorded", recorded_at="2026-12-24", cli_version="0.5.0",
         vars={
             "project": ("Project the app is in", "my-project", True),
-            "app": ("The app to look after; with showrun, a starter app is deployed if it doesn't exist", "hello-web", True),
+            "app": ("The app to look after; with showrun, a starter app is deployed if it doesn't exist", "hello-app", True),
             "repo": ("Repo for the starter app, if one is needed", "https://github.com/clue2solve/c2a-test-app", False),
         }),
     "03-private-repo": dict(

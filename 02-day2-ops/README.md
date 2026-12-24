@@ -2,7 +2,7 @@
 
 Check that an app is up, read its logs and builds, restart it and delete it, all from the terminal.
 
-Status: **recorded** (recorded live in a sandbox project), 2026-12-11, c2a 0.4.2.
+Status: **recorded** (recorded live in a sandbox project), 2026-12-24, c2a 0.5.0.
 
 | Use | Command |
 |---|---|
@@ -25,5 +25,5 @@ everyone. They come back as live steps when they do.
 | Name | What it is | Default | Example | Required |
 |---|---|---|---|---|
 | `project` | Project the app is in | `showrun-demo` | `my-project` | yes |
-| `app` | The app to look after; with showrun, a starter app is deployed if it doesn't exist | `hello-day2` | `hello-web` | yes |
+| `app` | The app to look after; with showrun, a starter app is deployed if it doesn't exist | `hello-day2` | `hello-app` | yes |
 | `repo` | Repo for the starter app, if one is needed | `https://github.com/clue2solve/c2a-test-app` | `https://github.com/clue2solve/c2a-test-app` | no |
