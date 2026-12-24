@@ -10,6 +10,7 @@ are written by hand, so this script plays the role of `record` for an existing f
   * scrubs every captured output (tokens, JWTs, emails, AWS account IDs, ARNs, internal
     hostnames, connection strings, the login poll URL ...) and swaps the live values of the
     flow's vars back to `{{var}}` placeholders, so the recording replays with *your* names,
+  * shortens outputs longer than MAX_LINES to their first and last lines, saying how many were left out,
   * writes the result into the flow's `recorded_output` fields only if every step passed
     (use --force to save a partial recording) and the scrubbed text passes a final leak check.
 
@@ -82,6 +83,9 @@ LEAKS = [
 
 PLACEHOLDER_MIN_LEN = 5
 
+# Outputs longer than MAX_LINES are saved as their first and last lines (a busy app's log, for example).
+MAX_LINES, HEAD_LINES, TAIL_LINES = 24, 8, 3
+
 
 def scrub(text: str, placeholders: Dict[str, str]) -> str:
     text = _strip_ansi(text).replace("\r\n", "\n").replace("\r", "")
@@ -123,6 +127,15 @@ def scrub(text: str, placeholders: Dict[str, str]) -> str:
     text = "\n".join(lines)
     # Trailing spaces from Rich tables make noisy YAML.
     return "\n".join(line.rstrip() for line in text.split("\n")).strip("\n") + "\n"
+
+
+def shorten(text: str) -> str:
+    """Keep long outputs readable: the first and last lines, and how many were left out."""
+    lines = text.rstrip("\n").split("\n")
+    if len(lines) <= MAX_LINES:
+        return text
+    left_out = len(lines) - HEAD_LINES - TAIL_LINES
+    return "\n".join([*lines[:HEAD_LINES], f"... ({left_out} more lines)", *lines[-TAIL_LINES:]]) + "\n"
 
 
 def leaks(text: str) -> List[str]:
@@ -197,7 +210,7 @@ def main() -> int:
                     tries = f", attempt {outcome.attempts}" if outcome.attempts > 1 else ""
                     print(f"  ok   {label} ({r.duration:.1f}s{tries})")
                 if not step.hidden and _strip_ansi(r.output).strip():
-                    recorded[i] = scrub(r.output, placeholders)
+                    recorded[i] = shorten(scrub(r.output, placeholders))
             if step.wait_for:
                 if sh.wait_for(step.wait_for, step.wait_timeout, interval=5):
                     print(f"  ok   {label} wait_for")

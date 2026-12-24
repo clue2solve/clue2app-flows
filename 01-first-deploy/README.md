@@ -26,4 +26,4 @@ The sample app is in [`app/`](app/) (also published as
 |---|---|---|---|---|
 | `project` | Project to deploy into | `showrun-demo` | `my-project` | yes |
 | `app` | Name for the new app; it becomes part of the app's URL | `my-first-app` | `hello-web` | no |
-| `repo` | Public Git repository to deploy | `https://github.com/clue2solve/c2a-test-app` | `https://github.com/you/your-app` | yes |
+| `repo` | Public Git repository to deploy; the example is a small test app you can use as is | `https://github.com/clue2solve/c2a-test-app` | `https://github.com/clue2solve/c2a-test-app` | yes |
