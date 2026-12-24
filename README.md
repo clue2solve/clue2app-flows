@@ -12,7 +12,7 @@ pip install 'showrun-cli>=0.2' clue2app-cli     # commands: showrun, c2a
 c2a login
 cd 01-first-deploy
 showrun play flow.yaml --offline                         # watch the recorded run
-showrun play flow.yaml -v project=my-project -v app=hello-web --keep   # do it
+showrun play flow.yaml -v project=my-project -v app=hello-app --keep   # do it
 ```
 
 ## Flows
@@ -20,7 +20,7 @@ showrun play flow.yaml -v project=my-project -v app=hello-web --keep   # do it
 | Flow | You get | Status |
 |---|---|---|
 | [01-first-deploy](01-first-deploy/) | Install the CLI, sign in, and get a public HTTPS URL for an app straight from a Git repo. | recorded |
-| [02-day2-ops](02-day2-ops/) | Read logs and builds, set config, restart and remove an app without leaving the terminal. | recorded (two preview steps; the delete check fails until SCK-837) |
+| [02-day2-ops](02-day2-ops/) | Check that an app is up, read its logs and builds, restart it and delete it, all from the terminal. | recorded |
 | [03-private-repo](03-private-repo/) | Deploy code from a private repository using a read-only token stored in your project. | scripted preview |
 | [04-daari-llm](04-daari-llm/) | Give an app an OpenAI-compatible LLM endpoint and key without bringing a provider key of your own. | not yet recorded: binding the app to the LLM fails in the sandbox today (SCK-839) |
 | [05-daari-postgres](05-daari-postgres/) | Connect an app to your Postgres database without putting credentials in code or config files. | scripted preview |
@@ -102,6 +102,6 @@ python3 tools/manifest.py                     # update recorded_at in tools/mani
 ```
 
 `capture.py` scrubs tokens, keys, emails, account IDs, internal host names and connection strings, turns
-the run's names back into `{{var}}` placeholders, and refuses to save if anything sensitive survives.
+the run's names back into `{{var}}` placeholders, shortens very long outputs, and refuses to save if anything sensitive survives.
 Sample apps can't be deployed from a sub-folder of this repo yet (the CLI has no `--subdir`), so the flows
 deploy the published single-app repos by default.

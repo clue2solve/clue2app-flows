@@ -11,7 +11,7 @@ c2a version
 ```
 
 ```text
-Clue2App CLI version 0.4.2
+Clue2App CLI version 0.5.0
 ```
 
 ## Sign in
@@ -43,11 +43,11 @@ Please complete the authentication in your browser.
 Apps live in projects.
 
 ```bash
-c2a project use showrun-demo
+c2a project use "my-project"
 ```
 
 ```text
-Active project set to: showrun-demo (showrun-demo)
+Active project set to: my-project (my-project)
 ```
 
 ## Deploy from Git
@@ -55,14 +55,14 @@ Active project set to: showrun-demo (showrun-demo)
 No Dockerfile and no YAML. The platform detects the language, builds an image and runs it.
 
 ```bash
-c2a app create my-first-app -g https://github.com/clue2solve/c2a-test-app
+c2a app create hello-app -g https://github.com/clue2solve/c2a-test-app
 ```
 
 ```text
 Application Deployment
 ========================================
-  Project:     showrun-demo (showrun-demo)
-  App Name:    my-first-app
+  Project:     my-project (my-project)
+  App Name:    hello-app
   Git URL:     https://github.com/clue2solve/c2a-test-app
   Branch:      main
   Port:        8080
@@ -74,34 +74,34 @@ Deploying via wizard-v3...
 Deployment initiated!
 
 Next steps:
-  c2a build logs my-first-app    # Monitor build progress
+  c2a build logs hello-app    # Monitor build progress
   c2a app list                 # See all apps
 ```
 
 The first build takes two or three minutes.
 
 ```bash
-c2a build list my-first-app
+c2a build list hello-app
 ```
 
 ```text
-Project: showrun-demo
-                                         Builds
-┏━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━┓
-┃ Image        ┃ Latest Build                             ┃ Status  ┃ Reason ┃ Build # ┃
-┡━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━┩
-│ my-first-app │ <account-id>-my-first-app-image-build-1  │ Success │ CONFIG │ 1       │
-└──────────────┴──────────────────────────────────────────┴─────────┴────────┴─────────┘
+Project: my-project
+                                      Builds
+┏━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━┓
+┃ Image     ┃ Latest Build                          ┃ Status  ┃ Reason ┃ Build # ┃
+┡━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━┩
+│ hello-app │ <account-id>-hello-app-image-build-1  │ Success │ CONFIG │ 1       │
+└───────────┴───────────────────────────────────────┴─────────┴────────┴─────────┘
 ```
 
 ## Open it
 
 ```bash
-c2a app show my-first-app -f url
+c2a app show hello-app -f url
 ```
 
 ```text
-https://my-first-app.showrun-demo.apps.clue2.app
+https://hello-app.my-project.apps.clue2.app
 ```
 
 ```bash
@@ -115,11 +115,11 @@ curl $APP_URL/health
 ## Read the logs
 
 ```bash
-c2a app logs my-first-app
+c2a app logs hello-app
 ```
 
 ```text
-Fetching logs for: my-first-app
+Fetching logs for: hello-app
 INFO:     Started server process [1]
 INFO:     Waiting for application startup.
 INFO:     Application startup complete.

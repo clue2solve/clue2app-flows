@@ -2,7 +2,7 @@
 
 Install the CLI, sign in, and get a public HTTPS URL for an app straight from a Git repo.
 
-Status: **recorded** (recorded live in a sandbox project), 2026-12-11, c2a 0.4.2.
+Status: **recorded** (recorded live in a sandbox project), 2026-12-24, c2a 0.5.0.
 
 | Use | Command |
 |---|---|
@@ -25,5 +25,5 @@ The sample app is in [`app/`](app/) (also published as
 | Name | What it is | Default | Example | Required |
 |---|---|---|---|---|
 | `project` | Project to deploy into | `showrun-demo` | `my-project` | yes |
-| `app` | Name for the new app; it becomes part of the app's URL | `my-first-app` | `hello-web` | no |
-| `repo` | Public Git repository to deploy | `https://github.com/clue2solve/c2a-test-app` | `https://github.com/you/your-app` | yes |
+| `app` | Name for the new app; it becomes part of the app's URL | `my-first-app` | `hello-app` | no |
+| `repo` | Public Git repository to deploy; the example is a small test app you can use as is | `https://github.com/clue2solve/c2a-test-app` | `https://github.com/clue2solve/c2a-test-app` | yes |

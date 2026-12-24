@@ -26,20 +26,20 @@ FLOWS = {
     "01-first-deploy": dict(
         title="Sign in and deploy your first app",
         outcome="Install the CLI, sign in, and get a public HTTPS URL for an app straight from a Git repo.",
-        status="recorded", recorded_at="2026-12-11",
+        status="recorded", recorded_at="2026-12-24", cli_version="0.5.0",
         vars={
             "project": ("Project to deploy into", "my-project", True),
-            "app": ("Name for the new app; it becomes part of the app's URL", "hello-web", False),
-            "repo": ("Public Git repository to deploy", "https://github.com/you/your-app", True),
+            "app": ("Name for the new app; it becomes part of the app's URL", "hello-app", False),
+            "repo": ("Public Git repository to deploy; the example is a small test app you can use as is", "https://github.com/clue2solve/c2a-test-app", True),
         }),
     "02-day2-ops": dict(
-        title="Day-2 operations on a running app",
-        outcome="Read logs and builds, set config, restart and remove an app without leaving the terminal.",
-        status="recorded", recorded_at="2026-12-11",
+        title="Look after a running app",
+        outcome="Check that an app is up, read its logs and builds, restart it and delete it, all from the terminal.",
+        status="recorded", recorded_at="2026-12-24", cli_version="0.5.0",
         vars={
             "project": ("Project the app is in", "my-project", True),
-            "app": ("The app to operate on (a starter app is deployed if it doesn't exist)", "hello-web", True),
-            "repo": ("Repo for the starter app, if one is needed", "https://github.com/you/your-app", False),
+            "app": ("The app to look after; with showrun, a starter app is deployed if it doesn't exist", "hello-app", True),
+            "repo": ("Repo for the starter app, if one is needed", "https://github.com/clue2solve/c2a-test-app", False),
         }),
     "03-private-repo": dict(
         title="Deploy from a private GitHub repo",
@@ -123,7 +123,7 @@ def build(check: bool = False) -> int:
             "outcome": meta["outcome"],
             "status": meta["status"],
             "recorded_at": meta["recorded_at"],
-            "cli_version": CLI_VERSION,
+            "cli_version": meta.get("cli_version", CLI_VERSION),
             "showrun_version": SHOWRUN_VERSION,
             "showcase": False,
             "vars": [
@@ -157,9 +157,8 @@ NOTES = {
 first, so it also runs in an empty project. To work on your own app, pass `-v app=<your app> --keep` and press
 `s` to skip the delete step.
 
-Two steps are scripted previews for now: runtime environment variables (CLI 0.4.2 needs direct cluster
-access for `c2a env set/list/unset`) and rebuild (the platform reports success without starting a build).
-They turn back into live steps when those are fixed.""",
+Setting environment variables and rebuilding aren't in this flow yet: with today's CLI they don't work for
+everyone. They come back as live steps when they do.""",
     "03-private-repo": """Needs a private repository and a fine-grained GitHub token with **Contents: read-only** on just
 that repository, exported as `GITHUB_TOKEN`. The token is read from the environment so it never shows up in
 a recording. The output in `flow.yaml` is a scripted preview until the sandbox has a private test repo.
@@ -208,7 +207,7 @@ def readmes() -> None:
             f"# {meta['title']}", "",
             meta["outcome"], "",
             f"Status: **{meta['status']}** ({STATUS_TEXT[meta['status']]})"
-            + (f", {meta['recorded_at']}, c2a {CLI_VERSION}." if meta["recorded_at"] else "."), "",
+            + (f", {meta['recorded_at']}, c2a {meta.get('cli_version', CLI_VERSION)}." if meta["recorded_at"] else "."), "",
             "| Use | Command |", "|---|---|",
             f"| Watch the recorded run | `showrun play flow.yaml --offline` (or [`casts/{fid}.cast`](casts/{fid}.cast)) |",
             f"| Read it | [RUNBOOK.md](RUNBOOK.md) |",

@@ -1,8 +1,8 @@
-# Day-2 operations on a running app
+# Look after a running app
 
-Read logs and builds, set config, restart and remove an app without leaving the terminal.
+Check that an app is up, read its logs and builds, restart it and delete it, all from the terminal.
 
-Status: **recorded** (recorded live in a sandbox project), 2026-12-11, c2a 0.4.2.
+Status: **recorded** (recorded live in a sandbox project), 2026-12-24, c2a 0.5.0.
 
 | Use | Command |
 |---|---|
@@ -17,14 +17,13 @@ If the app doesn't exist, the flow deploys the [01 sample app](../01-first-deplo
 first, so it also runs in an empty project. To work on your own app, pass `-v app=<your app> --keep` and press
 `s` to skip the delete step.
 
-Two steps are scripted previews for now: runtime environment variables (CLI 0.4.2 needs direct cluster
-access for `c2a env set/list/unset`) and rebuild (the platform reports success without starting a build).
-They turn back into live steps when those are fixed.
+Setting environment variables and rebuilding aren't in this flow yet: with today's CLI they don't work for
+everyone. They come back as live steps when they do.
 
 ## Variables
 
 | Name | What it is | Default | Example | Required |
 |---|---|---|---|---|
 | `project` | Project the app is in | `showrun-demo` | `my-project` | yes |
-| `app` | The app to operate on (a starter app is deployed if it doesn't exist) | `hello-day2` | `hello-web` | yes |
-| `repo` | Repo for the starter app, if one is needed | `https://github.com/clue2solve/c2a-test-app` | `https://github.com/you/your-app` | no |
+| `app` | The app to look after; with showrun, a starter app is deployed if it doesn't exist | `hello-day2` | `hello-app` | yes |
+| `repo` | Repo for the starter app, if one is needed | `https://github.com/clue2solve/c2a-test-app` | `https://github.com/clue2solve/c2a-test-app` | no |
