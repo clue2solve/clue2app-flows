@@ -20,13 +20,13 @@ requires:
 - run: c2a project use "{{project}}"
   message: can't select project {{project}}
 setup:
-- c2a app show {{app}} -f url | grep -q ^https || c2a app create {{app}} -g {{repo}}
+- c2a app show {{app}} -f url | grep -q '^https://{{app}}\.' || c2a app create {{app}} -g {{repo}}
 cleanup:
 - c2a app delete {{app}} -p "{{project}}" --yes
 steps:
 - title: Is it up?
   run: c2a app show {{app}} -f url
-  expect_output: ^https://
+  expect_output: ^https://{{app}}\.
   capture: APP_URL
   retry: 900
   recorded_output: |
