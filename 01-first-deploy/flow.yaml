@@ -26,7 +26,7 @@ steps:
 - run: c2a version
   expect_output: version \d+\.\d+\.\d+
   recorded_output: |
-    Clue2App CLI version 0.4.2
+    Clue2App CLI version 0.5.0
 
 - title: Sign in
   say: c2a login opens your browser. Sign in there and the CLI is ready.
@@ -84,12 +84,12 @@ steps:
   retry: 900
   recorded_output: |
     Project: {{project}}
-                                             Builds
-    ┏━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━┓
-    ┃ Image        ┃ Latest Build                             ┃ Status  ┃ Reason ┃ Build # ┃
-    ┡━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━┩
-    │ my-first-app │ <account-id>-my-first-app-image-build-1  │ Success │ CONFIG │ 1       │
-    └──────────────┴──────────────────────────────────────────┴─────────┴────────┴─────────┘
+                                          Builds
+    ┏━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━┓
+    ┃ Image     ┃ Latest Build                          ┃ Status  ┃ Reason ┃ Build # ┃
+    ┡━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━┩
+    │ hello-app │ <account-id>-hello-app-image-build-1  │ Success │ CONFIG │ 1       │
+    └───────────┴───────────────────────────────────────┴─────────┴────────┴─────────┘
 
 - title: Open it
   run: c2a app show {{app}} -f url

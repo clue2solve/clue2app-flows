@@ -47,42 +47,6 @@ steps:
     INFO:     Waiting for application startup.
     INFO:     Application startup complete.
     INFO:     Uvicorn running on http://0.0.0.0:8080 (Press CTRL+C to quit)
-    INFO:     <private-ip>:0 - "GET /health HTTP/1.1" 200 OK
-    INFO:     <private-ip>:0 - "GET /version HTTP/1.1" 404 Not Found
-    INFO:     <private-ip>:0 - "GET /tools HTTP/1.1" 404 Not Found
-    INFO:     <private-ip>:0 - "GET /health HTTP/1.1" 200 OK
-    INFO:     <private-ip>:0 - "GET /version HTTP/1.1" 404 Not Found
-    INFO:     <private-ip>:0 - "GET /tools HTTP/1.1" 404 Not Found
-    INFO:     <private-ip>:0 - "GET /health HTTP/1.1" 200 OK
-    INFO:     <private-ip>:0 - "GET /version HTTP/1.1" 404 Not Found
-    INFO:     <private-ip>:0 - "GET /tools HTTP/1.1" 404 Not Found
-    INFO:     <private-ip>:0 - "GET /health HTTP/1.1" 200 OK
-    INFO:     <private-ip>:0 - "GET /version HTTP/1.1" 404 Not Found
-    INFO:     <private-ip>:0 - "GET /tools HTTP/1.1" 404 Not Found
-    INFO:     <private-ip>:0 - "GET /health HTTP/1.1" 200 OK
-    INFO:     <private-ip>:0 - "GET /version HTTP/1.1" 404 Not Found
-    INFO:     <private-ip>:0 - "GET /tools HTTP/1.1" 404 Not Found
-    INFO:     <private-ip>:0 - "GET /health HTTP/1.1" 200 OK
-    INFO:     <private-ip>:0 - "GET /version HTTP/1.1" 404 Not Found
-    INFO:     <private-ip>:0 - "GET /tools HTTP/1.1" 404 Not Found
-    INFO:     <private-ip>:0 - "GET /health HTTP/1.1" 200 OK
-    INFO:     <private-ip>:0 - "GET /version HTTP/1.1" 404 Not Found
-    INFO:     <private-ip>:0 - "GET /tools HTTP/1.1" 404 Not Found
-    INFO:     <private-ip>:0 - "GET /health HTTP/1.1" 200 OK
-    INFO:     <private-ip>:0 - "GET /version HTTP/1.1" 404 Not Found
-    INFO:     <private-ip>:0 - "GET /tools HTTP/1.1" 404 Not Found
-    INFO:     <private-ip>:0 - "GET /health HTTP/1.1" 200 OK
-    INFO:     <private-ip>:0 - "GET /version HTTP/1.1" 404 Not Found
-    INFO:     <private-ip>:0 - "GET /tools HTTP/1.1" 404 Not Found
-    INFO:     <private-ip>:0 - "GET /health HTTP/1.1" 200 OK
-    INFO:     <private-ip>:0 - "GET /version HTTP/1.1" 404 Not Found
-    INFO:     <private-ip>:0 - "GET /tools HTTP/1.1" 404 Not Found
-    INFO:     <private-ip>:0 - "GET / HTTP/1.1" 200 OK
-    INFO:     <private-ip>:0 - "GET /health HTTP/1.1" 200 OK
-    INFO:     <private-ip>:0 - "GET /health HTTP/1.1" 200 OK
-    INFO:     <private-ip>:0 - "GET /version HTTP/1.1" 404 Not Found
-    INFO:     <private-ip>:0 - "GET /tools HTTP/1.1" 404 Not Found
-    INFO:     <private-ip>:0 - "GET /health HTTP/1.1" 200 OK
 
 - title: Builds
   say: Every deploy is a build. This lists the app's builds and whether each one worked.
@@ -91,12 +55,12 @@ steps:
   highlight: Success
   recorded_output: |
     Project: {{project}}
-                                           Builds
-    ┏━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━┓
-    ┃ Image      ┃ Latest Build                           ┃ Status  ┃ Reason ┃ Build # ┃
-    ┡━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━┩
-    │ hello-day2 │ <account-id>-hello-day2-image-build-1  │ Success │ CONFIG │ 1       │
-    └────────────┴────────────────────────────────────────┴─────────┴────────┴─────────┘
+                                          Builds
+    ┏━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━┓
+    ┃ Image     ┃ Latest Build                          ┃ Status  ┃ Reason ┃ Build # ┃
+    ┡━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━┩
+    │ hello-app │ <account-id>-hello-app-image-build-1  │ Success │ CONFIG │ 1       │
+    └───────────┴───────────────────────────────────────┴─────────┴────────┴─────────┘
 
 - title: Restart
   say: Restart the app without building it again.
