@@ -95,7 +95,7 @@ steps:
 
 - title: Check the connection
   run: c2a app show {{app}} -f url
-  expect_output: ^https://
+  expect_output: '^https://{{app}}\.'
   capture: APP_URL
   retry: 300
   recorded_output: |

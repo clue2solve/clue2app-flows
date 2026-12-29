@@ -27,7 +27,7 @@ steps:
 - title: Create an LLM for the project
   say: One command. The platform creates an OpenAI-compatible key and endpoint for this project.
   run: c2a llm create {{instance}}
-  expect_output: created LLM instance
+  expect_output: created LLM Gateway instance
   highlight: 'binding secret:.*'
   capture: {BINDING: 'llm-[a-z0-9-]*-binding'}
 
@@ -51,7 +51,7 @@ steps:
 
 - title: Talk to it
   run: c2a app show {{app}} -f url
-  expect_output: ^https://
+  expect_output: '^https://{{app}}\.'
   capture: APP_URL
   retry: 300
 - run: curl $APP_URL/chat --json '{"prompt":"In one sentence, what is a platform-as-a-service?"}'

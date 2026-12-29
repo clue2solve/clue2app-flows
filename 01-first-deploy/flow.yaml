@@ -11,6 +11,8 @@ settings:
   stop_on_failure: true
   env:
     PIP_DISABLE_PIP_VERSION_CHECK: '1'
+    # Without this, activating the venv prints "(.venv)" after every command.
+    VIRTUAL_ENV_DISABLE_PROMPT: '1'
 vars:
   project: showrun-demo
   app: my-first-app
@@ -93,7 +95,7 @@ steps:
 
 - title: Open it
   run: c2a app show {{app}} -f url
-  expect_output: ^https://
+  expect_output: '^https://{{app}}\.'
   capture: APP_URL
   retry: 300
   recorded_output: |
