@@ -127,22 +127,8 @@ done
 # suffix such as "1" or "dev" can never match an app this run didn't make.
 run_app_names=()
 for b in first day2 priv chat pg dom; do run_app_names+=("$b-$s"); done
-run_apps() {  # which of this run's app names are in the active project; exit 3 if the list can't be read
-  local out
-  out="$(c2a apps list -f json 2>/dev/null)" || return 3
-  python3 -c '
-import json, sys
-want = set(sys.argv[1:])
-try:
-    data = json.JSONDecoder(strict=False).decode(sys.stdin.read())
-except ValueError:
-    sys.exit(3)
-rows = data if isinstance(data, list) else (data.get("apps") or data.get("items") or [])
-for r in rows:
-    n = str(r.get("name", "")) if isinstance(r, dict) else ""
-    if n in want:
-        print(n)
-' "${run_app_names[@]}" <<<"$out"
+run_apps() {  # which of this run's app names are in the active project; fails if the list can't be read
+  c2a apps list -f json 2>&1 | python3 "$here/tools/listed_apps.py" "${run_app_names[@]}"
 }
 if left="$(run_apps)"; then
   for a in $left; do

@@ -106,7 +106,9 @@ steps:
 
 - title: Read the logs
   run: c2a app logs {{app}}
-  expect_output: Fetching logs for
+  # Not c2a's own "Fetching logs for": it prints that before it asks for them.
+  expect_output: Uvicorn running on|GET /health
+  retry: 60
   recorded_output: |
     Fetching logs for: {{app}}
     INFO:     Started server process [1]

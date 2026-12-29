@@ -39,7 +39,9 @@ steps:
 
 - title: Runtime logs
   run: c2a app logs {{app}} -n 20
-  expect_output: Fetching logs for
+  # Not c2a's own "Fetching logs for": it prints that before it asks for them.
+  expect_output: Uvicorn running on|GET /health
+  retry: 60
   highlight: Application startup complete.*
   recorded_output: |
     Fetching logs for: {{app}}
