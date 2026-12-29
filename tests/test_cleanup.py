@@ -58,9 +58,8 @@ def run(tmp_path, before, during="", after="", *flows):
     (apps("day2-t1"), apps("day2-t1"), "", "PASS 99-cleanup", []),
     (NONE, ERROR, "", "FAIL 99-cleanup (couldn't list apps to check)", []),
     (NONE, "", "", "FAIL 99-cleanup (couldn't list apps to check)", []),
-    (ERROR, apps("first-t1"), NONE, "FAIL 99-cleanup (couldn't list apps before the run)", []),
 ], ids=["others only", "no apps", "removed", "left", "no display name", "another flow's name",
-        "refused", "no answer", "refused before"])
+        "refused", "no answer"])
 def test_an_app_left_behind_is_seen(tmp_path, before, during, after, verdict, deleted):
     r, gone = run(tmp_path, before, during, after)
     assert verdict in r.stdout, r.stdout + r.stderr
@@ -68,7 +67,12 @@ def test_an_app_left_behind_is_seen(tmp_path, before, during, after, verdict, de
     assert gone == deleted
 
 
-def test_a_run_does_not_start_when_its_app_name_is_taken(tmp_path):
-    r, gone = run(tmp_path, apps("day2-t1"), "", "", "01-first-deploy", "02-day2-ops")
-    assert r.returncode == 2 and "already has day2-t1" in r.stdout, r.stdout + r.stderr
+@pytest.mark.parametrize("before, why", [
+    (apps("day2-t1"), "already has day2-t1"),
+    (ERROR, "couldn't list the apps"),
+    ("", "couldn't list the apps"),
+], ids=["name taken", "list refused", "no answer"])
+def test_a_run_does_not_start_unless_its_app_names_are_free(tmp_path, before, why):
+    r, gone = run(tmp_path, before, "", "", "01-first-deploy", "02-day2-ops")
+    assert r.returncode == 2 and why in r.stdout, r.stdout + r.stderr
     assert not gone and not (tmp_path / "flows").exists()
