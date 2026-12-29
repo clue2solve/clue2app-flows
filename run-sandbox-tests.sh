@@ -22,8 +22,9 @@
 #                    in -<id> (the integration-tests entrypoint sets it)
 #
 # Nothing left behind: each flow deletes what it made in its cleanup steps. After the flows, the
-# runner lists the sandbox project's apps, deletes any with one of this run's exact app names, and
-# checks again. Anything still there is reported as "FAIL 99-cleanup (left: ...)" and fails the run.
+# runner lists the sandbox project's apps, deletes any with the exact app name of a flow that ran,
+# and checks again. Anything still there is reported as "FAIL 99-cleanup (left: ...)" and fails the
+# run. It doesn't start when the project already has an app with such a name: it isn't this run's.
 #
 # Safety: KUBECONFIG is pointed at /dev/null for the whole run. Some CLI 0.4.2 commands fall back to
 # kubectl (runtime env vars, project delete); with no kubeconfig they can't touch a cluster.
@@ -104,6 +105,22 @@ runnable() {
 
 flows=("$@")
 [ ${#flows[@]} -eq 0 ] && flows=($(cd "$here" && ls -d [0-9][0-9]-*/ | tr -d /))
+
+# The app names the flows of this run make (see vars above).
+run_app_names=()
+for f in "${flows[@]}"; do
+  runnable "$f" || continue
+  name="$(vars "$f" | sed -n 's/.*-v app=\([^ ]*\).*/\1/p')"
+  [ -n "$name" ] && run_app_names+=("$name")
+done
+run_apps() {  # which of run_app_names are in the active project; fails if the list can't be read
+  c2a apps list -f json 2>&1 | python3 "$here/tools/listed_apps.py" ${run_app_names[@]+"${run_app_names[@]}"}
+}
+listed_before=1
+taken="$(run_apps)" || listed_before=0
+# The flows delete their app by its name when they are done, so it must not be someone else's.
+[ -z "$taken" ] || { echo "refusing to run: '$project' already has" $taken "- use another suffix (-s)"; exit 2; }
+
 fail=0; summary=(); skips=()
 for f in "${flows[@]}"; do
   if ! runnable "$f"; then summary+=("SKIP $f (needs inputs or planned)"); skips+=(--skip "$f=needs inputs or planned"); continue; fi
@@ -123,14 +140,11 @@ for f in "${flows[@]}"; do
 done
 
 # ---- nothing left behind: delete any app this run made that is still there, then check again ----
-# Only the exact app names the flows above make (base-$s, bases from flow_vars), so a short
-# suffix such as "1" or "dev" can never match an app this run didn't make.
-run_app_names=()
-for b in first day2 priv chat pg dom; do run_app_names+=("$b-$s"); done
-run_apps() {  # which of this run's app names are in the active project; fails if the list can't be read
-  c2a apps list -f json 2>&1 | python3 "$here/tools/listed_apps.py" "${run_app_names[@]}"
-}
-if left="$(run_apps)"; then
+# None of these names was taken before the first flow. If that couldn't be read, nothing is known to
+# be this run's, so nothing is deleted.
+if [ $listed_before = 0 ]; then
+  cleanup_detail="couldn't list apps before the run"
+elif left="$(run_apps)"; then
   for a in $left; do
     echo "=== cleanup: $a is still there after its flow; deleting"
     c2a app delete "$a" -p "$project" --yes >/dev/null 2>&1 || true
