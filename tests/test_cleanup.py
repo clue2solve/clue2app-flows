@@ -16,11 +16,13 @@ case "$1 $2" in
   "status ") echo "Active Project: sandbox (sandbox)";;
   "apps list") cat "$STUB/apps";;
   "app delete") echo "$3" >> "$STUB/deleted"; cp "$STUB/after" "$STUB/apps";;
+  "llm list") cat "$STUB/llms"; test "$(cat "$STUB/llms")" != "$(cat "$STUB/refused")";;
+  "llm delete") echo "$3" >> "$STUB/deleted"; cp "$STUB/llms_after" "$STUB/llms";;
 esac
 """,
     "showrun": """#!/bin/sh
 [ "$1" = version ] && echo 0.2.0 && exit
-echo ran >> "$STUB/flows"; cp "$STUB/during" "$STUB/apps"
+echo ran >> "$STUB/flows"; cp "$STUB/during" "$STUB/apps"; cp "$STUB/llms_during" "$STUB/llms"
 """,
     "sleep": "#!/bin/sh\n",
 }
@@ -34,11 +36,20 @@ def apps(*names):
                         "status": {"serviceReady": "True"}} for n in names])
 
 
-def run(tmp_path, before, during="", after="", *flows):
+def llms(*names):
+    return json.dumps([{"metadata": {"name": f"llm-1767-{n}-binding"}, "serviceType": "llm", "name": n,
+                        "k8sName": f"llm-1767-{n}-binding"} for n in names])
+
+
+REFUSED = "Error listing llm instances: 403 Access denied\n"
+
+
+def run(tmp_path, before, during="", after="", *flows, llm=("[]", "[]", "[]")):
     for name, text in STUBS.items():
         (tmp_path / name).write_text(text)
         (tmp_path / name).chmod(0o755)
-    for name, text in (("apps", before), ("during", during), ("after", after)):
+    for name, text in (("apps", before), ("during", during), ("after", after), ("llms", llm[0]),
+                       ("llms_during", llm[1]), ("llms_after", llm[2]), ("refused", REFUSED)):
         (tmp_path / name).write_text(text)
     env = {"PATH": f"{tmp_path}:{os.environ['PATH']}", "HOME": str(tmp_path), "STUB": str(tmp_path),
            "C2A_BIN_DIR": str(tmp_path)}
@@ -76,3 +87,30 @@ def test_a_run_does_not_start_unless_its_app_names_are_free(tmp_path, before, wh
     r, gone = run(tmp_path, before, "", "", "01-first-deploy", "02-day2-ops")
     assert r.returncode == 2 and why in r.stdout, r.stdout + r.stderr
     assert not gone and not (tmp_path / "flows").exists()
+
+
+@pytest.mark.parametrize("llm, verdict, deleted", [
+    ((llms("showrun-llm"), llms("showrun-llm"), "[]"), "PASS 99-cleanup", []),
+    (("[]", llms("gw-t1", "gw-t12"), "[]"), "PASS 99-cleanup", ["gw-t1"]),
+    (("[]", llms("gw-t1"), llms("gw-t1")), "FAIL 99-cleanup (left: gw-t1)", ["gw-t1"]),
+    (("[]", REFUSED, "[]"), "FAIL 99-cleanup (couldn't list apps to check)", []),
+], ids=["others only", "removed", "left", "refused"])
+def test_an_llm_instance_left_behind_is_seen(tmp_path, llm, verdict, deleted):
+    r, gone = run(tmp_path, NONE, NONE, "", "04-daari-llm", llm=llm)
+    assert verdict in r.stdout, r.stdout + r.stderr
+    assert gone == deleted
+
+
+@pytest.mark.parametrize("llm, why", [
+    (llms("gw-t1"), "already has gw-t1"),
+    (REFUSED, "couldn't list the apps"),
+], ids=["name taken", "list refused"])
+def test_a_run_does_not_start_unless_its_llm_name_is_free(tmp_path, llm, why):
+    r, gone = run(tmp_path, NONE, NONE, "", "04-daari-llm", llm=(llm, "[]", "[]"))
+    assert r.returncode == 2 and why in r.stdout, r.stdout + r.stderr
+    assert not gone and not (tmp_path / "flows").exists()
+
+
+def test_llm_instances_are_left_alone_when_their_flow_did_not_run(tmp_path):
+    r, gone = run(tmp_path, NONE, NONE, "", "01-first-deploy", llm=(llms("gw-t1"),) * 3)
+    assert "PASS 99-cleanup" in r.stdout and not gone, r.stdout + r.stderr
