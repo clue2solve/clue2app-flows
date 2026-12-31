@@ -92,7 +92,7 @@ steps:
     │ private-hello │ <account-id>-private-hello-image-build-1  │ Success │ CONFIG │ 1       │
     └───────────────┴───────────────────────────────────────────┴─────────┴────────┴─────────┘
 - run: c2a app show {{app}} -f url
-  expect_output: ^https://
+  expect_output: '^https://{{app}}\.'
   recorded_output: |
     https://{{app}}.{{project}}.apps.clue2.app
 
