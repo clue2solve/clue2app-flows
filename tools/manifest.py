@@ -169,8 +169,8 @@ Any app works as the private repo's content; [01's sample](../01-first-deploy/ap
 `OPENAI_API_KEY` and `OPENAI_BASE_URL`, so any OpenAI client library works unchanged: copy `app/`, change
 the prompt handling or the page, and keep reading those two variables. `LLM_MODEL` picks the model.
 
-Not recorded yet: binding the app to the LLM fails in the sandbox today (SCK-839). CLI 0.4.2 has no
-`c2a llm delete`, so remove LLM instances from the console.""",
+Not recorded yet: binding the app to the LLM fails in the sandbox today (SCK-839). The flow makes a
+new LLM instance and deletes it at the end, so use a name that the project doesn't have yet.""",
     "05-daari-postgres": """Bring-your-own database: export `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER` and
 `POSTGRES_PASSWORD` before running. The values are read from the environment, never from flow vars, so they
 can't end up in a recording. The sample in [`app/`](app/) (published as

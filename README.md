@@ -72,7 +72,7 @@ cleanup steps. After the flows, the runner lists the sandbox project's apps, del
 one of this run's exact app names (such as `first-<suffix>`), and checks again: anything still there is reported as `FAIL 99-cleanup (left: …)` and fails
 the run, and so does a list that can't be read. With `--results`, this check is also written as flow
 `99-cleanup` (`99-cleanup.xml` and in `run.json`). Project names may hold only letters, digits, spaces and
-`_ . -`. CLI 0.4.2 has no `c2a llm delete`, so 04 reuses one LLM instance rather than making one per run.
+`_ . -`. 04 makes one LLM instance per run, `gw-<suffix>`, with the same checks.
 
 ## Layout
 

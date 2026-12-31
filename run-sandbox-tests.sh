@@ -22,9 +22,10 @@
 #                    in -<id> (the integration-tests entrypoint sets it)
 #
 # Nothing left behind: each flow deletes what it made in its cleanup steps. After the flows, the
-# runner lists the sandbox project's apps, deletes any with the exact app name of a flow that ran,
-# and checks again. Anything still there is reported as "FAIL 99-cleanup (left: ...)" and fails the
-# run. It doesn't start when the project already has an app with such a name, or when that can't be read.
+# runner lists the sandbox project's apps (and its LLM instances, if 04 ran), deletes any with the
+# exact name that a flow of this run uses, and checks again. Anything still there is reported as
+# "FAIL 99-cleanup (left: ...)" and fails the run. It doesn't start when the project already has
+# something with such a name, or when that can't be read.
 #
 # Safety: KUBECONFIG is pointed at /dev/null for the whole run. Some CLI 0.4.2 commands fall back to
 # kubectl (runtime env vars, project delete); with no kubeconfig they can't touch a cluster.
@@ -88,7 +89,7 @@ vars() {  # per-flow -v arguments
     01-first-deploy)   echo "-v app=first-$s";;
     02-day2-ops)       echo "-v app=day2-$s";;
     03-private-repo)   echo "-v app=priv-$s -v git_secret=gh-$s -v repo=${C2A_FLOW_PRIVATE_REPO:-} -v git_user=${C2A_FLOW_GIT_USER:-git}";;
-    04-daari-llm)      echo "-v app=chat-$s";;  # reuses one LLM instance: CLI 0.4.2 can't delete instances
+    04-daari-llm)      echo "-v app=chat-$s -v instance=gw-$s";;
     05-daari-postgres) echo "-v app=pg-$s -v db_secret=db-$s";;
     07-domains)        echo "-v app=dom-$s -v label=sr-$s";;
     08-mcp)            if [ $alt = 1 ]; then echo "-v claude_home=/tmp/c2a-mcp-$s"; fi;;
@@ -106,17 +107,19 @@ runnable() {
 flows=("$@")
 [ ${#flows[@]} -eq 0 ] && flows=($(cd "$here" && ls -d [0-9][0-9]-*/ | tr -d /))
 
-# The app names the flows of this run make (see vars above).
-run_app_names=()
+# The app names the flows of this run make, and the LLM instance (see vars above).
+run_app_names=() run_llm=""
 for f in "${flows[@]}"; do
   runnable "$f" || continue
   name="$(vars "$f" | sed -n 's/.*-v app=\([^ ]*\).*/\1/p')"
   [ -n "$name" ] && run_app_names+=("$name")
+  [ "$f" = 04-daari-llm ] && run_llm="gw-$s"
 done
-run_apps() {  # which of run_app_names are in the active project; fails if the list can't be read
-  c2a apps list -f json 2>&1 | python3 "$here/tools/listed_apps.py" ${run_app_names[@]+"${run_app_names[@]}"}
+run_apps() {  # which of run_app_names, and run_llm, are in the active project; fails if a list can't be read
+  c2a apps list -f json 2>&1 | python3 "$here/tools/listed_apps.py" ${run_app_names[@]+"${run_app_names[@]}"} || return
+  [ -z "$run_llm" ] || c2a llm list -f json 2>&1 | python3 "$here/tools/listed_apps.py" "$run_llm"
 }
-# The flows delete their app by its name when they are done, so it must not be someone else's.
+# The flows delete what they made by its name when they are done, so it must not be someone else's.
 taken="$(run_apps)" || { echo "refusing to run: couldn't list the apps in '$project'"; exit 2; }
 [ -z "$taken" ] || { echo "refusing to run: '$project' already has" $taken "- use another suffix (-s)"; exit 2; }
 
@@ -143,7 +146,11 @@ done
 if left="$(run_apps)"; then
   for a in $left; do
     echo "=== cleanup: $a is still there after its flow; deleting"
-    c2a app delete "$a" -p "$project" --yes >/dev/null 2>&1 || true
+    if [ "$a" = "$run_llm" ]; then
+      c2a llm delete "$a" -p "$project" --yes --force >/dev/null 2>&1 || true
+    else
+      c2a app delete "$a" -p "$project" --yes >/dev/null 2>&1 || true
+    fi
   done
   [ -n "$left" ] && sleep 10
   if left="$(run_apps)"; then

@@ -5,7 +5,7 @@
 #
 # `c2a llm create` mints an OpenAI-compatible key and endpoint for the project; `c2a llm bind` puts
 # them in the app. The sample app (app/ here, published as clue2solve/c2a-llm-sample-app) won't start
-# without them. CLI 0.4.2 has no `c2a llm delete`, so the LLM instance stays after the flow.
+# without them. Pick a name for the LLM that the project doesn't have yet.
 
 title: Give an app an LLM with Daari
 settings:
@@ -23,6 +23,8 @@ requires:
   message: can't select project {{project}}
 cleanup:
 - c2a app delete {{app}} -p "{{project}}" --yes
+# Only the one this flow made: BINDING is empty when the platform refused the name.
+- test -z "$BINDING" || c2a llm delete "$BINDING" -p "{{project}}" --yes --force
 steps:
 - title: Create an LLM for the project
   say: One command. The platform creates an OpenAI-compatible key and endpoint for this project.

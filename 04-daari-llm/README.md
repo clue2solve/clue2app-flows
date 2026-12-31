@@ -16,8 +16,8 @@ The chat app is in [`app/`](app/) (published as
 `OPENAI_API_KEY` and `OPENAI_BASE_URL`, so any OpenAI client library works unchanged: copy `app/`, change
 the prompt handling or the page, and keep reading those two variables. `LLM_MODEL` picks the model.
 
-Not recorded yet: binding the app to the LLM fails in the sandbox today (SCK-839). CLI 0.4.2 has no
-`c2a llm delete`, so remove LLM instances from the console.
+Not recorded yet: binding the app to the LLM fails in the sandbox today (SCK-839). The flow makes a
+new LLM instance and deletes it at the end, so use a name that the project doesn't have yet.
 
 ## Variables
 

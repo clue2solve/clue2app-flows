@@ -19,7 +19,8 @@ case "$1 $2" in
   "app show") if [ -f "$STUB/later" ]; then cat "$STUB/show"; mv "$STUB/later" "$STUB/show"
               else cat "$STUB/show"; fi;;
   "app create") echo "$3" >> "$STUB/created";;
-  "llm create") cat "$STUB/llm";;
+  "llm create") cat "$STUB/llm"; grep -q created "$STUB/llm";;
+  "llm delete") echo "$3" >> "$STUB/deleted";;
 esac
 """
 with_address = [p.parent.name for p in sorted(ROOT.glob("0*/flow.yaml")) if "app show {{app}} -f url" in p.read_text()]
@@ -85,12 +86,21 @@ def test_the_starter_app_is_made_when_it_is_missing(flow, tmp_path, name, show, 
     assert (tmp_path / "created").exists() == made
 
 
-def test_an_llm_instance_that_was_made_counts(flow, tmp_path):
+LLM = "llm-1767-gw-t1-binding"
+
+
+@pytest.mark.parametrize("said, made", [
+    (f"✓ created LLM Gateway instance 'gw-t1' — binding secret: {LLM}\n"
+     f"  bind to an app: c2a daari llm bind <app-name> {LLM}\n", True),
+    (f'Error creating llm instance \'gw-t1\': 424 Create secret error: secrets "{LLM}" already exists\n', False),
+], ids=["made", "name taken"])
+def test_the_llm_instance_is_deleted_only_if_the_flow_made_it(flow, tmp_path, said, made):
     demo, sh = flow("04-daari-llm", URL)
-    (tmp_path / "llm").write_text(
-        "✓ created LLM Gateway instance 'showrun-llm' — binding secret: llm-1767-showrun-llm-binding\n"
-        "  bind to an app: c2a daari llm bind <app-name> llm-1767-showrun-llm-binding\n")
+    (tmp_path / "llm").write_text(said)
     step = next(s for s in demo.steps if s.run and s.run.startswith("c2a llm create"))
     out = run_step(sh, step)
-    assert out.ok, out
-    assert sh.run('printf %s "$BINDING"').output.strip() == "llm-1767-showrun-llm-binding"
+    assert out.ok == made, out
+    for command in demo.cleanup:
+        sh.run(command)
+    deleted = tmp_path / "deleted"
+    assert (deleted.read_text().split() if deleted.exists() else []) == ([LLM] if made else [])

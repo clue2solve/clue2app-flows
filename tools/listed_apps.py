@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Print which of the given app names `c2a apps list -f json` shows.
+"""Print which of the given names `c2a apps list -f json` or `c2a llm list -f json` shows.
 
     c2a apps list -f json 2>&1 | listed_apps.py first-abc day2-abc
+    c2a llm list -f json 2>&1 | listed_apps.py gw-abc
 
 Exits 3 when the list couldn't be read. c2a's exit code doesn't say so: up to
 0.8.0 it ends with 0 and prints "No applications found" also after an error.
@@ -24,6 +25,9 @@ def listed(text: str, names: list[str]) -> list[str]:
         raise ValueError("not a list of apps")
     found = set()
     for row in data:
+        if row.get("serviceType"):  # an LLM instance
+            found.add(row.get("name"))
+            continue
         meta = row.get("metadata") or {}
         # Without a display name, the app's name is in <digits>-<app>-image.
         found.add(meta.get("displayName")
